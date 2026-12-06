@@ -7,9 +7,10 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .core import BoardError, contract, observe, read_project, solve
+from .core import BoardError, contract, observe, read_project, solve, with_revision
 from .firmware import deliver
 from .model import ask_codex
+from .ollama_provider import ask_ollama
 from .verify import verify
 
 
@@ -24,6 +25,8 @@ def main():
         sub = subs.add_parser(name)
         if name == "migrate":
             sub.add_argument("before", type=Path, help="previous revision .eprj3")
+            sub.add_argument("--keep",action="append",choices=["uart-instance","uart-pins","i2c-pins"],default=[],
+                             help="require this property to stay unchanged from the old board; repeatable")
             sub.add_argument("--before-sheet", help="select schematic/page for previous revision")
         sub.add_argument("project", type=Path, help="target .eprj3")
         sub.add_argument("--sheet", help="select schematic/page from project index")
@@ -32,7 +35,8 @@ def main():
         if name == "verify":
             sub.add_argument("elf", type=Path)
         if name in ("plan", "build", "migrate"):
-            sub.add_argument("--model", metavar="MODEL_ID", help="make a fresh call to OpenAI Codex CLI and validate its proposal")
+            sub.add_argument("--provider",choices=("codex","ollama"),default="codex")
+            sub.add_argument("--model", metavar="MODEL_ID", help="make a fresh model call and validate the proposal")
         if name in ("build", "migrate"):
             sub.add_argument("--out", required=True, type=Path, help="new output directory")
     args = parser.parse_args()
@@ -46,17 +50,20 @@ def main():
             report = verify(facts, args.elf)
             output(report)
             return 0 if report["passed"] else 1
+        previous = None
+        if args.command == "migrate":
+            prior = observe(args.before, pins, args.before_sheet)
+            facts = with_revision(facts, prior, args.keep)
+            previous = prior, solve(prior)
         if args.model:
-            decision, trace = ask_codex(facts, args.model)
+            decision, trace = (ask_ollama if args.provider == "ollama" else ask_codex)(facts, args.model)
         else:
+            if args.provider != "codex":
+                raise BoardError("--provider needs --model")
             decision, trace = dict(solve(facts), provenance="deterministic"), None
         if args.command == "plan" or decision["status"] == "blocked":
             output({"facts": facts, "decision": decision, "model_run": trace})
             return 0 if decision["status"] == "ready" else 1
-        previous = None
-        if args.command == "migrate":
-            prior = observe(args.before, pins, args.before_sheet)
-            previous = prior, solve(prior)
         result = deliver(args.out, facts, decision, previous, trace)
         output({k: result[k] for k in ("output","decision","build")} | {"verified": result["verify"]["passed"]})
         return 0

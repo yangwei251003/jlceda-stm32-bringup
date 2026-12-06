@@ -66,6 +66,14 @@ python tools/check_models.py --model gpt-6.2-astra --out out/model-1
 
 第二条对同一版本的四份工程分别调用模型。OpenAI · gpt-6.2-astra 的四份实际提案、提示词和模型标识已归档。模型收到从工程和 ST 原厂 XML 读出的端点、引脚能力和器件约束，选择可共存的映射或说明冲突。验证器逐项检查其物理脚号、页指纹及映射，验证过的选择才进入固件生成。默认离线入口可在无模型账号的 CI 上复核。归档结果只作证据，执行路径从不读取这些文件代替模型调用。[逐案运行记录](evidence/model/)
 
+### 保留用户指定的约束
+
+同一份 USART2 变体在允许换串口时可迁移。若产品要求继续使用 USART1，在 A/B 对比命令加上 `--keep uart-instance`，模型会同时看到旧板接线、新板接线及锁定条件，可行性随之改变。还可锁住 `uart-pins` 或 `i2c-pins`。合法的 B 板改脚继续通过，UART 改成 USART2 的工程则报告是哪项约束阻止写出。[两次带约束的真实模型结果](evidence/revision/)
+
+```sh
+boardbringup migrate examples/rev-a/F103-rev-a.eprj3 examples/usart2/F103-usart2.eprj3 --keep uart-instance --model gpt-6.2-astra --out out/locked
+```
+
 ## 在自己的原理图上使用
 
 例子采用文件夹格式的 .eprj3 和嵌入符号的 .esch2。用 `boardbringup inspect 工程.eprj3` 查找 MCU、连接器和网络。默认端点不同可通过 `--contract` 指定 JSON，例如 `{"mcu":"U4","scl":"J8.3","sda":"J8.4","tx":"J9.1","rx":"J9.2"}`。多页工程用 `--sheet Schematic1/P1` 选择同时包含这些接口和 MCU 的页。更新记录按工程逻辑时钟解析，保留原始来源行。单页之间的跨页追线、镜像元件、整文档删除日志与其他型号需单独核实。

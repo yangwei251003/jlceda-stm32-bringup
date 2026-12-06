@@ -89,6 +89,17 @@ class InterfaceTests(unittest.TestCase):
             self.assertEqual(list(out.iterdir()), [out/"keep.me"])
             self.assertEqual((out/"keep.me").read_text(), "working")
 
+    def test_user_locked_uart_instance_changes_migration_decision(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp)/"U"
+            run = subprocess.run([sys.executable,"-m","boardbringup","migrate",str(index("rev-a")),
+                                  str(index("usart2")),"--keep","uart-instance","--out",str(dest)],
+                                 cwd=ROOT,capture_output=True)
+            self.assertEqual(run.returncode,1,run.stderr)
+            decision = json.loads(run.stdout)["decision"]
+            self.assertTrue(any("USART1 -> USART2" in f for f in decision["faults"]))
+            self.assertFalse(dest.exists())
+
     def test_real_model_archives_match_current_inputs(self):
         for name in ("rev-a","rev-b","usart2","conflict"):
             data = json.loads((ROOT/"evidence/model"/(name+".json")).read_text(encoding="utf8"))

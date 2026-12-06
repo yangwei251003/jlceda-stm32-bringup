@@ -91,6 +91,15 @@ def observe(index: Path, assignment: dict, sheet: str | None = None) -> dict:
             "package": database.get("Package"), "sha256": hashlib.sha256(raw_pins).hexdigest()}}
 
 
+def with_revision(target: dict, previous: dict, keep: list[str]) -> dict:
+    old = solve(previous)
+    if old["status"] != "ready":
+        raise BoardError("Previous revision does not provide a working reference configuration")
+    return dict(target, revision={"old_sheet_sha256": previous["source"]["sheet_sha256"],
+                                  "previous": {k: previous["roles"][k]["pad"] for k in ROLES},
+                                  "previous_uart": old["uart"], "keep": sorted(set(keep))})
+
+
 def solve(facts: dict) -> dict:
     roles = facts["roles"]
     faults = []
@@ -117,6 +126,19 @@ def solve(facts: dict) -> dict:
 
     i2c = mux(I2C, "scl", "sda")
     uart = mux(UART, "tx", "rx")
+    baseline = facts.get("revision", {})
+    for constraint in baseline.get("keep", []):
+        if constraint == "uart-instance":
+            old_unit = baseline["previous_uart"].split("_")[0]
+            new_unit = uart.split("_")[0]
+            if old_unit != new_unit:
+                faults.append(f"Locked uart-instance: {old_unit} -> {new_unit or 'unavailable'} on this wiring")
+            continue
+        channels = ("scl","sda") if constraint == "i2c-pins" else ("tx","rx")
+        for role in channels:
+            was, now = baseline["previous"][role], roles[role]["pad"]
+            if was != now:
+                faults.append(f"Locked {constraint}: {role} {was} -> {now} on {roles[role]['endpoint']}")
     return {"status": "blocked" if faults else "ready", "i2c": "" if faults else i2c,
             "uart": "" if faults else uart, "faults": faults,
             "evidence": {r: roles[r]["mcu_pin"] for r in ROLES},
