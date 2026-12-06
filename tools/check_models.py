@@ -1,11 +1,12 @@
 """Run one actual provider/model against each public input and save validated replies."""
 import argparse
+import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
-from boardbringup.core import DEFAULT, observe
+from boardbringup.core import DEFAULT, HERE, observe
 from boardbringup.model import ask_codex
 from boardbringup.ollama_provider import ask_ollama
 
@@ -21,11 +22,22 @@ def main():
     args = ap.parse_args()
     args.out.mkdir(parents=True,exist_ok=False)
 
+    # Bind benchmarks to the actual installed implementation, including the readers
+    # and vendor data. Use logical LF for text sources across Git checkout settings.
+    h = hashlib.sha256()
+    for file in sorted(HERE.rglob("*")):
+        if file.is_file() and "__pycache__" not in file.parts:
+            data = file.read_bytes().replace(b"\r\n", b"\n")
+            name = file.relative_to(HERE).as_posix().encode()
+            h.update(len(name).to_bytes(4,"big") + name + len(data).to_bytes(8,"big") + data)
+    implementation = h.hexdigest()
+
     def measure(case):
         index = next((ROOT/"examples"/case).glob("*.eprj3"))
         facts = observe(index, DEFAULT)
         operation = ask_ollama if args.provider == "ollama" else ask_codex
         plan, rec = operation(facts, args.model)
+        rec["implementation_sha256"] = implementation
         rec["validated_at_utc"] = datetime.now(timezone.utc).isoformat()
         (args.out/(case+".json")).write_bytes((json.dumps(rec,ensure_ascii=False,indent=2)+"\n").encode())
         print(case,plan["status"],plan["i2c"],plan["uart"],flush=True)

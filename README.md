@@ -6,7 +6,7 @@
 
 **AI Agent 赛道，第 7 方向「嵌入式开发 AI 助手」。** 初版支持 STM32F103C8T6、LQFP48、复位后的 8 MHz HSI、I²C1 和 USART1/2。在当前范例里，传感器和调试口分别接 J1 和 J2。工程副本可以改线，可以换位号，也可以换输入目录。读图、求解和生成均不依赖示例名。
 
-[播放 76 秒实操](https://yangwei251003.github.io/jlceda-stm32-bringup/) · [立项目标与评分](docs/acceptance.md) · [真实模型记录](evidence/model/) · [公开 CI](https://github.com/yangwei251003/jlceda-stm32-bringup/actions/workflows/reproduce.yml) · [实板验证安排](docs/bench.md)
+[播放 76 秒实操](https://yangwei251003.github.io/jlceda-stm32-bringup/) · [立项目标与评分](docs/acceptance.md) · [真实模型记录](evidence/model/) · [公开 CI](https://github.com/yangwei251003/jlceda-stm32-bringup/actions/workflows/reproduce.yml) · [实板验证安排](docs/bench.md) · [独立试用任务卡](docs/tryout.md)
 
 ## 安装
 
