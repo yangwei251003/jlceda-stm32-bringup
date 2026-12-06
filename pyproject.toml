@@ -19,4 +19,4 @@ boardbringup = "boardbringup.cli:main"
 packages = ["boardbringup"]
 
 [tool.setuptools.package-data]
-boardbringup = ["_eda/*.cjs", "_eda/vendor/*", "_firmware/*", "_model/*.json"]
+boardbringup = ["_eda/*.cjs", "_eda/vendor/*", "_firmware/*", "_model/*.json", "_st/*"]

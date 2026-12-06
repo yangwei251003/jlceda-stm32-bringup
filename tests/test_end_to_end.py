@@ -10,6 +10,7 @@ from pathlib import Path
 from boardbringup.core import DEFAULT, BoardError, observe, solve, validate_proposal
 from boardbringup.firmware import build_tree, deliver, sha
 from boardbringup.verify import verify
+from boardbringup.model import make_prompt
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -57,6 +58,23 @@ class InterfaceTests(unittest.TestCase):
             with self.assertRaisesRegex(BoardError, "SENSOR_CLK.*0 MCU pins"):
                 observe(next(copy.glob("*.eprj3")), DEFAULT)
 
+    def test_a_newer_wire_tombstone_wins_even_with_old_record_still_present(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / "journal"
+            shutil.copytree(index("rev-a").parent, copy)
+            page = next(copy.rglob("*.esch2"))
+            lines = page.read_text(encoding="utf8").splitlines()
+            line = next(l for l in lines if '"startX":415,"startY":485,"endX":465' in l)
+            h = json.loads(line.split("||",1)[0])
+            h["ticket"] += 5000
+            # Append under the selected page DOCHEAD, preserving its original wire version.
+            header = next(l for l in lines if '"docType":"SCH_PAGE"' in l)
+            with page.open("a",encoding="utf8") as f:
+                f.write("\n"+header+"\n"+json.dumps(h,separators=(",",":"))+'||""|\n')
+                f.write(line+"\n")  # physically last but logically older
+            with self.assertRaisesRegex(BoardError,"0 MCU pins"):
+                observe(next(copy.glob("*.eprj3")), DEFAULT)
+
     def test_conflict_preserves_existing_output(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "old"
@@ -75,6 +93,7 @@ class InterfaceTests(unittest.TestCase):
         for name in ("rev-a","rev-b","usart2","conflict"):
             data = json.loads((ROOT/"evidence/model"/(name+".json")).read_text(encoding="utf8"))
             facts = read(name)
+            self.assertEqual(data["prompt"],make_prompt(facts))
             self.assertEqual(validate_proposal(data["response"], facts)["status"], solve(facts)["status"])
             broken = dict(data["response"], evidence={})
             with self.assertRaisesRegex(BoardError, "rejected"):

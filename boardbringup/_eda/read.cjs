@@ -3,6 +3,8 @@
 // Geometry and library decoding use the pinned official MIT reader. Only the
 // selected schematic page is read. This tool never opens an editor session.
 const fs = require("node:fs");
+const os = require("node:os");
+const {snapshot} = require("./snapshot.cjs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const {readSheet, sheetNetlist} = require("./vendor/netlist");
@@ -40,31 +42,29 @@ function readIndex(indexPath, requested) {
 function inspect(indexPath, requested) {
   const {index, page, file, projectHash, relative} = readIndex(indexPath, requested);
   const bytes = fs.readFileSync(file);
-  const docs = readSheet(file);
-  if (docs.main.docType !== "SCH_PAGE" || docs.main.uuid !== page.uuid)
-    fail("Schematic page identity does not match the project index");
+  const resolved = snapshot(bytes,page.uuid);
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(),"f103-eda-"));
+  const stable = path.join(folder,"page.esch2");
+  let docs, netlist;
+  try {
+    fs.writeFileSync(stable,resolved.text,{mode:0o600});
+    docs = readSheet(stable);
+    netlist = sheetNetlist(stable);
+  } finally {
+    fs.rmSync(stable,{force:true});
+    fs.rmdirSync(folder);
+  }
+  const sourceLines = resolved.sourceLines;
   const owners = new Map();
   const docLabels = new Map();
   for (const doc of docs.docs) {
     const meta = doc.records.find(r => r.type === "META");
-    docLabels.set(doc.uuid, meta?.body?.title || "");
-  }
-  const lines = bytes.toString("utf8").replace(/^\uFEFF/, "").split(/\r?\n/);
-  let isPage = false;
-  const sourceLines = new Map();
-  for (let i=0; i < lines.length; i++) {
-    if (!lines[i].trim()) continue;
-    const split = lines[i].indexOf("||");
-    if (split < 1 || !lines[i].endsWith("|")) fail("Malformed EDA record on line " + (i+1));
-    const h = JSON.parse(lines[i].slice(0,split));
-    const payload = lines[i].slice(split+2,-1);
-    if (h.type === "DOCHEAD") isPage = JSON.parse(payload).docType === "SCH_PAGE";
-    if (isPage && h.type === "COMPONENT") sourceLines.set(h.id,i+1);
+    docLabels.set(doc.uuid,meta?.body?.title || "");
   }
   for (const r of docs.main.records) {
     if (r.type !== "ATTR" || !r.body?.parentId) continue;
     const id = r.body.parentId;
-    if (!owners.has(id)) owners.set(id,{});
+    if (!owners.has(id)) owners.set(id,Object.create(null));
     const o=owners.get(id);
     o[r.body.key] = r.body.value;
   }
@@ -77,7 +77,6 @@ function inspect(indexPath, requested) {
       device:docLabels.get(a.Device)||"", footprint:a.FootprintName||docLabels.get(a.Footprint)||"",
       line:sourceLines.get(record.id)});
   }
-  const netlist = sheetNetlist(file);
   const nets=netlist.nets.map(n=>({name:n.name,pins:n.pins.map(p=>({ref:p.ref,num:String(p.num),name:p.name}))}));
   if (sha(fs.readFileSync(index)) !== projectHash || sha(fs.readFileSync(file)) !== sha(bytes))
     fail("Project changed during extraction. Save and retry.");

@@ -1,7 +1,9 @@
 """Read a board and solve its interface constraints using the STM32F103x8 tables."""
 from __future__ import annotations
 
+import hashlib
 import json
+import xml.etree.ElementTree as ET
 import re
 import subprocess
 from pathlib import Path
@@ -10,9 +12,8 @@ HERE = Path(__file__).parent
 DEFAULT = {"mcu": "U1", "scl": "J1.1", "sda": "J1.2", "tx": "J2.1", "rx": "J2.2"}
 ROLES = ("scl", "sda", "tx", "rx")
 
-# DS5319, LQFP48. A package number is independent of the symbol designer's pin name.
-PAD = {"12": "PA2", "13": "PA3", "30": "PA9", "31": "PA10",
-       "42": "PB6", "43": "PB7", "45": "PB8", "46": "PB9"}
+ST_DATA = HERE / "_st/STM32F103C(8-B)Tx.xml"
+# AFIO remap groups from RM0008. Package positions and individual signals come from ST XML.
 I2C = {"I2C1_PB6_PB7": ("PB6", "PB7"), "I2C1_PB8_PB9": ("PB8", "PB9")}
 UART = {"USART1_PA9_PA10": ("PA9", "PA10"), "USART1_PB6_PB7": ("PB6", "PB7"),
         "USART2_PA2_PA3": ("PA2", "PA3")}
@@ -60,6 +61,11 @@ def observe(index: Path, assignment: dict, sheet: str | None = None) -> dict:
         raise BoardError(f"Unverified device identity for {ref}: {sorted(names)}")
     if not re.match(r"^LQFP[-_ ]?48(?:$|[-_ ])", mcu["footprint"], re.I):
         raise BoardError(f"Unverified 48-pin footprint for {ref}: {mcu['footprint']}")
+    raw_pins = ST_DATA.read_bytes()
+    database = ET.fromstring(raw_pins)
+    if database.get("Package") != "LQFP48" or database.get("RefName") != "STM32F103C(8-B)Tx":
+        raise BoardError("Unexpected ST device data")
+    package = {p.get("Position"): p for p in database.findall("{*}Pin")}
     facts = {}
     for role in ROLES:
         endpoint = assignment[role]
@@ -73,12 +79,16 @@ def observe(index: Path, assignment: dict, sheet: str | None = None) -> dict:
         if len(mcupins) != 1:
             raise BoardError(f"{role}: {endpoint} on {net['name']} reaches {len(mcupins)} MCU pins")
         pin = mcupins[0]
-        pad = PAD.get(pin["num"])
+        device_pin = package.get(pin["num"])
+        pad = device_pin.get("Name") if device_pin is not None else None
         if not pad or pin["name"].upper().split("/")[0] != pad:
             raise BoardError(f"{role}: {ref}.{pin['num']} ({pin['name']}) outside verified pin data")
-        facts[role] = {"endpoint": endpoint, "net": net["name"], "mcu_pin": ref+"."+pin["num"], "pad": pad}
+        facts[role] = {"endpoint": endpoint, "net": net["name"], "mcu_pin": ref+"."+pin["num"],
+                       "pad": pad, "functions": sorted(s.get("Name") for s in device_pin.findall("{*}Signal")
+                                                       if s.get("Name", "").startswith(("I2C","USART")))}
     return {"source": {k: eda[k] for k in ("index","sheet","file","index_sha256","sheet_sha256","wire_count")},
-            "device": mcu, "roles": facts}
+            "device": mcu, "roles": facts, "st_data": {"file": ST_DATA.name,
+            "package": database.get("Package"), "sha256": hashlib.sha256(raw_pins).hexdigest()}}
 
 
 def solve(facts: dict) -> dict:
@@ -97,7 +107,10 @@ def solve(facts: dict) -> dict:
     def mux(table, first, second):
         pins = (roles[first]["pad"], roles[second]["pad"])
         for name, pair in table.items():
-            if pins == pair:
+            peripheral = name.split("_")[0]
+            signals = (peripheral+"_"+first.upper(), peripheral+"_"+second.upper())
+            if pins == pair and all(signal in roles[role]["functions"]
+                                    for signal, role in zip(signals, (first, second))):
                 return name
         faults.append(f"No supported {first}/{second} function on {'/'.join(pins)}")
         return ""

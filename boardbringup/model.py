@@ -15,7 +15,8 @@ SCHEMA = HERE / "_model/proposal.json"
 
 def make_prompt(facts: dict) -> str:
     evidence = {"device": facts["device"]["device"] or facts["device"]["symbol"],
-                "sheet_sha256": facts["source"]["sheet_sha256"], "roles": facts["roles"]}
+                "sheet_sha256": facts["source"]["sheet_sha256"], "ST_pin_data_sha256": facts["st_data"]["sha256"],
+                "roles": facts["roles"]}
     return ("\n".join([
         "Act as a firmware adaptation agent. Select the actual configuration for this board.",
         "Keep both the I2C sensor and the debug UART working simultaneously. Reserve SWD.",
