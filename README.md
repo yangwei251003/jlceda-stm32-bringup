@@ -2,15 +2,74 @@
 
 #嘉立创EDA AI生态热身赛
 
-面向在硬件改版后接手固件的嵌入式工程师。给定嘉立创专业版工程和需要保留的接口，Agent 查找 STM32 实际接到哪根网络，检查引脚复用，生成板级固件修改，并用独立检查验证旧固件会在哪块板上失配。
+改版前后，STM32 固件也许都能编译，但总线会出现在不同的管脚。给助手两版嘉立创 EDA 专业版工程，它沿原理图查到 MCU 物理脚号，核对 ST 原厂复用表，生成新的板级配置和固件。把旧固件放到新版接线下复核，即可看到失配的具体引脚。
 
-**AI Agent 赛道，第 7 个参考方向「嵌入式开发 AI 助手」。** 本仓于 2026 年 12 月 6 日启动。首版面向 STM32F103C8T6、LQFP48、I²C1 和 USART1。首个提交记录目标，功能进度以随后的源码、用例和运行记录为准。
+**AI Agent 赛道，第 7 方向「嵌入式开发 AI 助手」。** 初版支持 STM32F103C8T6、LQFP48、复位后的 8 MHz HSI、I²C1 和 USART1/2。在当前范例里，传感器和调试口分别接 J1 和 J2。工程副本可以改线，可以换位号，也可以换输入目录。读图、求解和生成均不依赖示例名。
 
-## 预定现场演示
+[播放 76 秒实操](https://yangwei251003.github.io/jlceda-stm32-bringup/) · [立项目标与评分](docs/acceptance.md) · [真实模型记录](evidence/model/) · [公开 CI](https://github.com/yangwei251003/jlceda-stm32-bringup/actions/workflows/reproduce.yml) · [实板验证安排](docs/bench.md)
 
-1. 初版板用 PB6/PB7。读实际工程，生成并编译固件。
-2. 新版板把 I²C1 挪到 PB8/PB9。先复现编译成功但映射错误，再生成修复并验证。
-3. 两个外设同时锁在 PB6/PB7。给出冲突端点，保留工作固件。
-4. 评委替换工程或篡改重映射设置，用同一入口重新检查。
+## 安装
 
-[目标与评分表](docs/acceptance.md) · [开发与来源](docs/provenance.md) · [赛事官网](https://oshwhub.com/activities/ai-hardware-tool-ecosystem) · [官方灵感库](https://oshwhub.com/article/article_lmecuseu)
+需要 Python 3.10 或以上、Node.js 18 或以上，编译需要 `arm-none-eabi-gcc` 和 `arm-none-eabi-objcopy` 在 PATH 中。Windows 可使用 STM32CubeCLT 随附的 GNU 工具，或安装 Arm GNU Toolchain 的 AArch32 bare-metal 版本。Ubuntu 安装 `gcc-arm-none-eabi binutils-arm-none-eabi`。依赖安装完成后，确定性验证可离线运行。[ST 工具链](https://www.st.com/en/development-tools/stm32cubeclt.html) · [Arm 工具链](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads)
+
+Windows PowerShell，在任意可写目录执行
+
+```powershell
+git clone https://github.com/yangwei251003/jlceda-stm32-bringup.git
+cd jlceda-stm32-bringup
+py -3.12 -m venv .venv
+.\.venv\Scripts\python -m pip install -e ".[verify]"
+.\.venv\Scripts\python tools\review.py --out out\review-1
+```
+
+Linux 或 macOS，在克隆目录执行
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -e '.[verify]'
+python tools/review.py --out out/review-1
+```
+
+输出目录须为新路径，复测可换成 `out/review-2`。一键复现会编译三份 ARM 固件，执行冲突反例和现场断线，用 `review.json` 汇总；`events.jsonl` 按顺序保存真实命令与结果。加 `--step` 可以逐步演示，加 `--model 模型标识` 会在改板环节发起一次新模型请求。演示和测试都不会连接下载器。
+
+## 四个可独立运行的案例
+
+以下使用 `boardbringup` 命令。Windows 未激活虚拟环境时，使用 `.\.venv\Scripts\boardbringup.exe` 代替命令名。保留每个 .eprj3 同目录下的 sch 子目录，内含真实原理图、符号和线段。
+
+| 场景 | 运行命令 | 判断依据与预期 |
+|---|---|---|
+| A 板首次生成 | `boardbringup build examples/rev-a/F103-rev-a.eprj3 --out out/A` | J1.1/2 到 U1.42/43，即 PB6/PB7。USART1 用 PA9/PA10。退出 0，产生可链接、可执行验证的 ELF。 |
+| B 板只改 I²C | `boardbringup migrate examples/rev-a/F103-rev-a.eprj3 examples/rev-b/F103-rev-b.eprj3 --out out/B` | U1.45/46 为 PB8/PB9。板级头文件中 AFIO 重映射位和两个 I²C 引脚发生变化。应用源码散列相同，23 项执行检查通过。 |
+| 双接口争用 | `boardbringup plan examples/conflict/F103-conflict.eprj3` | J1.1 与 J2.1 同占 U1.42，另两脚同占 U1.43。退出 1。对同一输入执行 build 或 migrate 会阻断写出。 |
+| 更换串口外设 | `boardbringup migrate examples/rev-a/F103-rev-a.eprj3 examples/usart2/F103-usart2.eprj3 --out out/U` | UART 移到 PA2/PA3，经 APB1、DMA1 通道 7、IRQ 38。固件重新链接并通过寄存器、IRQ 向量和 GPIO 核查。 |
+
+额外反证直接使用 A 板的 ELF
+
+```sh
+boardbringup verify examples/rev-b/F103-rev-b.eprj3 out/A/firmware.elf
+python -m unittest discover -s tests -v
+```
+
+第一条应返回 1，指出 AFIO 的实际 I²C 引脚为 PB6/PB7，新板要求 PB8/PB9。第二条的回归还包括重新编译一个人为改坏的固件、断开真实线端、改变工程中的 MCU 型号和保护已有输出目录。工具的退出码为 0 成功、1 工程约束或固件验证失败、2 输入或工具链不足。
+
+## 使用 Agent Skill 与真实模型
+
+在 Codex 中打开本仓库，新会话可使用项目内的 [stm32-board-bringup Skill](.agents/skills/stm32-board-bringup/SKILL.md)。例如输入「比较 examples 下的 rev-a 和 rev-b，保留传感器和调试口，用旧固件复现故障，再输出补丁和可复验的固件」。模型可以调用 inspect、plan、migrate、verify。
+
+需要留下可独立核查的真实模型提案时，安装并登录 OpenAI Codex CLI，然后执行以下命令。选择当前账号有权使用的模型。若 codex 不在 PATH，可把环境变量 `BOARDBRINGUP_CODEX` 指向其可执行文件。
+
+```sh
+boardbringup plan examples/rev-b/F103-rev-b.eprj3 --model gpt-6.2-astra
+python tools/check_models.py --model gpt-6.2-astra --out out/model-1
+```
+
+第二条对同一版本的四份工程分别调用模型。OpenAI · gpt-6.2-astra 的四份实际提案、提示词和模型标识已归档。模型收到从工程和 ST 原厂 XML 读出的端点、引脚能力和器件约束，选择可共存的映射或说明冲突。验证器逐项检查其物理脚号、页指纹及映射，验证过的选择才进入固件生成。默认离线入口可在无模型账号的 CI 上复核。归档结果只作证据，执行路径从不读取这些文件代替模型调用。[逐案运行记录](evidence/model/)
+
+## 在自己的原理图上使用
+
+例子采用文件夹格式的 .eprj3 和嵌入符号的 .esch2。用 `boardbringup inspect 工程.eprj3` 查找 MCU、连接器和网络。默认端点不同可通过 `--contract` 指定 JSON，例如 `{"mcu":"U4","scl":"J8.3","sda":"J8.4","tx":"J9.1","rx":"J9.2"}`。多页工程用 `--sheet Schematic1/P1` 选择同时包含这些接口和 MCU 的页。更新记录按工程逻辑时钟解析，保留原始来源行。单页之间的跨页追线、镜像元件、整文档删除日志与其他型号需单独核实。
+
+本版的固件迁移针对随仓的裸机 BSP。导出的 board_config.h、migration.patch、ELF、BIN、源数据指纹、编译记录及寄存器检查结果位于输出目录。外部 HAL、RTOS 或不同系统时钟的项目需要适配初始化和重新验证。模拟器执行真实 ARM 指令，外设地址用内存承载，现有报告能说明固件写了哪些寄存器。I²C 应答、电气质量及真实串口通信需用实板测量。
+
+工程脚号对照使用 ST 原厂 XML，AFIO、时钟、DMA 和中断设置依据器件手册。原理解算使用嘉立创开源工程库和实际保存的线段。本仓自编代码采用 MIT，第三方代码与数据各自保留许可。[来源与旧资产说明](docs/provenance.md) · [工具与工程格式](https://github.com/easyeda/easyeda-client-cli) · [官方灵感库](https://oshwhub.com/article/article_lmecuseu)

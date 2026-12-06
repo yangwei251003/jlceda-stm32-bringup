@@ -1,0 +1,237 @@
+{
+  "passed": true,
+  "method": "Unicorn ARMv7-M Thumb reset-to-app_main with memory-backed MMIO",
+  "input_sha256": "cec4b9221d5e45be431172e4c2990a47eeb4e1aedbaeb39d6474169a68af9d72",
+  "elf_sha256": "c1ec45b5592885e48d9cb99aca9a3a66f56b05ca5837056998253ed874aa60c1",
+  "checks": [
+    {
+      "check": "I2C pins inferred from AFIO",
+      "actual": [
+        "PB8",
+        "PB9"
+      ],
+      "expected": [
+        "PB8",
+        "PB9"
+      ],
+      "ok": true
+    },
+    {
+      "check": "UART pins inferred from APB and AFIO",
+      "actual": [
+        "PA9",
+        "PA10"
+      ],
+      "expected": [
+        "PA9",
+        "PA10"
+      ],
+      "ok": true
+    },
+    {
+      "check": "SWD/JTAG reset mapping",
+      "actual": 0,
+      "expected": 0,
+      "ok": true
+    },
+    {
+      "check": "AFIO and GPIO bank clocks",
+      "actual": 13,
+      "expected": 13,
+      "ok": true
+    },
+    {
+      "check": "I2C1 APB1 clock enabled",
+      "actual": 1,
+      "expected": 1,
+      "ok": true
+    },
+    {
+      "check": "DMA1 AHB clock enabled",
+      "actual": 1,
+      "expected": 1,
+      "ok": true
+    },
+    {
+      "check": "HSI system clock source and APB divisors",
+      "actual": 0,
+      "expected": 0,
+      "ok": true
+    },
+    {
+      "check": "PA9 GPIO mode",
+      "actual": 10,
+      "expected": 10,
+      "ok": true
+    },
+    {
+      "check": "PA10 GPIO mode",
+      "actual": 4,
+      "expected": 4,
+      "ok": true
+    },
+    {
+      "check": "PB8 GPIO mode",
+      "actual": 14,
+      "expected": 14,
+      "ok": true
+    },
+    {
+      "check": "PB9 GPIO mode",
+      "actual": 14,
+      "expected": 14,
+      "ok": true
+    },
+    {
+      "check": "unassigned GPIO changed",
+      "actual": [],
+      "expected": [],
+      "ok": true
+    },
+    {
+      "check": "I2C1 enabled",
+      "actual": 1,
+      "expected": 1,
+      "ok": true
+    },
+    {
+      "check": "I2C peripheral clock MHz",
+      "actual": 8,
+      "expected": 8,
+      "ok": true
+    },
+    {
+      "check": "I2C 100 kHz divider",
+      "actual": 40,
+      "expected": 40,
+      "ok": true
+    },
+    {
+      "check": "I2C rise time",
+      "actual": 9,
+      "expected": 9,
+      "ok": true
+    },
+    {
+      "check": "UART 115200 baud divider",
+      "actual": 69,
+      "expected": 69,
+      "ok": true
+    },
+    {
+      "check": "UART enabled, RX IRQ, TX and RX",
+      "actual": 8236,
+      "expected": 8236,
+      "ok": true
+    },
+    {
+      "check": "UART TX DMA request",
+      "actual": 128,
+      "expected": 128,
+      "ok": true
+    },
+    {
+      "check": "DMA1 TX channel peripheral address",
+      "actual": 1073821700,
+      "expected": 1073821700,
+      "ok": true
+    },
+    {
+      "check": "DMA1 TX channel direction and increment",
+      "actual": 144,
+      "expected": 144,
+      "ok": true
+    },
+    {
+      "check": "NVIC enables selected USART IRQ",
+      "actual": 32,
+      "expected": 32,
+      "ok": true
+    },
+    {
+      "check": "selected IRQ vector points to RX handler",
+      "actual": 134218305,
+      "expected": 134218305,
+      "ok": true
+    }
+  ],
+  "failures": [],
+  "mmio_writes": [
+    {
+      "addr": "0x40021014",
+      "value": "0x00000001"
+    },
+    {
+      "addr": "0x40021018",
+      "value": "0x0000400d"
+    },
+    {
+      "addr": "0x4002101c",
+      "value": "0x00200000"
+    },
+    {
+      "addr": "0x40010004",
+      "value": "0x00000002"
+    },
+    {
+      "addr": "0x40010c04",
+      "value": "0x4444444e"
+    },
+    {
+      "addr": "0x40010c04",
+      "value": "0x444444ee"
+    },
+    {
+      "addr": "0x40010804",
+      "value": "0x444444a4"
+    },
+    {
+      "addr": "0x40010804",
+      "value": "0x444444a4"
+    },
+    {
+      "addr": "0x40005404",
+      "value": "0x00000008"
+    },
+    {
+      "addr": "0x40005408",
+      "value": "0x00004000"
+    },
+    {
+      "addr": "0x4000541c",
+      "value": "0x00000028"
+    },
+    {
+      "addr": "0x40005420",
+      "value": "0x00000009"
+    },
+    {
+      "addr": "0x40005400",
+      "value": "0x00000001"
+    },
+    {
+      "addr": "0x40013808",
+      "value": "0x00000045"
+    },
+    {
+      "addr": "0x40013814",
+      "value": "0x00000080"
+    },
+    {
+      "addr": "0x40020044",
+      "value": "0x00000090"
+    },
+    {
+      "addr": "0x4002004c",
+      "value": "0x40013804"
+    },
+    {
+      "addr": "0x4001380c",
+      "value": "0x0000202c"
+    },
+    {
+      "addr": "0xe000e104",
+      "value": "0x00000020"
+    }
+  ]
+}

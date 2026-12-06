@@ -1,0 +1,13 @@
+--- a/board_config.h
++++ b/board_config.h
+@@ -1,7 +1,7 @@
+ #pragma once
+-#define BOARD_MAPR 0x00000000u
+-#define I2C_SCL_PIN 6u
+-#define I2C_SDA_PIN 7u
++#define BOARD_MAPR 0x00000002u
++#define I2C_SCL_PIN 8u
++#define I2C_SDA_PIN 9u
+ #define UART_BASE 0x40013800u
+ #define UART_APB2_ENABLE 0x4000u
+ #define UART_APB1_ENABLE 0u

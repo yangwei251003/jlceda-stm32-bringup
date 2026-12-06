@@ -9,3 +9,5 @@
 *.md text eol=lf
 *.py text eol=lf
 boardbringup/_st/*.xml -text
+evidence/software/events.jsonl -text whitespace=cr-at-eol
+*.vtt text eol=lf

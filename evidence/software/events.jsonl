@@ -1,0 +1,40 @@
+{"t": 0.0, "step": 1, "kind": "title", "text": "初版接线与固件"}
+{"t": 0.0, "step": 1, "kind": "command", "text": "boardbringup plan examples/rev-a/F103-rev-a.eprj3"}
+{"t": 0.328, "step": 1, "kind": "row", "text": "SCL   J1.1 → SENSOR_CLK → U1.42  PB6"}
+{"t": 0.328, "step": 1, "kind": "row", "text": "SDA   J1.2 → SENSOR_DATA → U1.43  PB7"}
+{"t": 0.328, "step": 1, "kind": "row", "text": "TX   J2.1 → DEBUG_TX → U1.30  PA9"}
+{"t": 0.328, "step": 1, "kind": "row", "text": "RX   J2.2 → DEBUG_RX → U1.31  PA10"}
+{"t": 0.328, "step": 1, "kind": "command", "text": "boardbringup build examples/rev-a/F103-rev-a.eprj3 --out OUT/A"}
+{"t": 1.484, "step": 1, "kind": "result", "text": "ARM GCC 14.3.1    ELF 94a711bb6638159f"}
+{"t": 10.328, "step": 2, "kind": "title", "text": "换成 B 板，沿用刚编译的 A 板固件"}
+{"t": 10.328, "step": 2, "kind": "command", "text": "boardbringup plan examples/rev-b/F103-rev-b.eprj3"}
+{"t": 10.656, "step": 2, "kind": "row", "text": "SCL   J1.1 → U1.45  PB8"}
+{"t": 10.671, "step": 2, "kind": "row", "text": "SDA   J1.2 → U1.46  PB9"}
+{"t": 10.671, "step": 2, "kind": "command", "text": "boardbringup verify examples/rev-b/F103-rev-b.eprj3 OUT/A/firmware.elf"}
+{"t": 11.281, "step": 2, "kind": "fail", "text": "固件实际 PB6/PB7    板图需要 PB8/PB9"}
+{"t": 11.281, "step": 2, "kind": "row", "text": "4 项校验定位失配，verify 退出码 1"}
+{"t": 22.75, "step": 3, "kind": "title", "text": "依据新板迁移，重新编译并执行 ARM 指令"}
+{"t": 22.75, "step": 3, "kind": "command", "text": "boardbringup migrate examples/rev-a/F103-rev-a.eprj3 examples/rev-b/F103-rev-b.eprj3 --out OUT/B --model gpt-6.2-astra"}
+{"t": 43.296, "step": 3, "kind": "row", "text": "OpenAI  gpt-6.2-astra   accepted"}
+{"t": 43.296, "step": 3, "kind": "row", "text": "I2C1_PB8_PB9     USART1_PA9_PA10"}
+{"t": 43.296, "step": 3, "kind": "row", "text": "+#define BOARD_MAPR 0x00000002u"}
+{"t": 43.296, "step": 3, "kind": "row", "text": "+#define I2C_SCL_PIN 8u"}
+{"t": 43.296, "step": 3, "kind": "row", "text": "+#define I2C_SDA_PIN 9u"}
+{"t": 43.296, "step": 3, "kind": "pass", "text": "复位执行到 app_main   23/23 项通过   应用源码散列一致"}
+{"t": 46.312, "step": 4, "kind": "title", "text": "把串口和 I²C 锁定在同一对物理引脚"}
+{"t": 46.312, "step": 4, "kind": "command", "text": "boardbringup migrate examples/rev-a/F103-rev-a.eprj3 examples/conflict/F103-conflict.eprj3 --out OUT/blocked"}
+{"t": 46.609, "step": 4, "kind": "fail", "text": "J1.1 (scl) and J2.1 (tx) share U1.42 PB6"}
+{"t": 46.609, "step": 4, "kind": "fail", "text": "J1.2 (sda) and J2.2 (rx) share U1.43 PB7"}
+{"t": 46.609, "step": 4, "kind": "result", "text": "冲突分支退出码 1，输出目录未创建"}
+{"t": 55.968, "step": 5, "kind": "title", "text": "换成 USART2，追踪总线、DMA 与中断"}
+{"t": 55.968, "step": 5, "kind": "command", "text": "boardbringup migrate examples/rev-a/F103-rev-a.eprj3 examples/usart2/F103-usart2.eprj3 --out OUT/U"}
+{"t": 57.296, "step": 5, "kind": "row", "text": "USART2_PA2_PA3     I2C1_PB8_PB9"}
+{"t": 57.296, "step": 5, "kind": "row", "text": "+#define UART_APB1_ENABLE 0x20000u"}
+{"t": 57.296, "step": 5, "kind": "row", "text": "+#define UART_IRQ 38u"}
+{"t": 57.296, "step": 5, "kind": "row", "text": "+#define UART_DMA_TX 7u"}
+{"t": 57.296, "step": 5, "kind": "pass", "text": "检查通过 23 项。软验证范围为 ARM 启动指令与寄存器。"}
+{"t": 65.218, "step": 6, "kind": "title", "text": "保留原工程名和网络标签，现场断开一段线"}
+{"t": 65.234, "step": 6, "kind": "row", "text": "原理图副本   SENSOR_CLK 引脚侧线端 (415, 485) → (421, 485)"}
+{"t": 65.234, "step": 6, "kind": "command", "text": "boardbringup plan OUT/edited/F103-rev-a.eprj3"}
+{"t": 65.593, "step": 6, "kind": "fail", "text": "boardbringup: scl: J1.1 on SENSOR_CLK reaches 0 MCU pins"}
+{"t": 65.593, "step": 6, "kind": "result", "text": "同一工程名、同一网络标签，读取实际连线后返回无法定位。"}
