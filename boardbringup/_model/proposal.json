@@ -1,0 +1,68 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "ready",
+        "blocked"
+      ]
+    },
+    "i2c": {
+      "type": "string",
+      "enum": [
+        "",
+        "I2C1_PB6_PB7",
+        "I2C1_PB8_PB9"
+      ]
+    },
+    "uart": {
+      "type": "string",
+      "enum": [
+        "",
+        "USART1_PA9_PA10",
+        "USART1_PB6_PB7",
+        "USART2_PA2_PA3"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "scl": {
+          "type": "string"
+        },
+        "sda": {
+          "type": "string"
+        },
+        "tx": {
+          "type": "string"
+        },
+        "rx": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "scl",
+        "sda",
+        "tx",
+        "rx"
+      ]
+    },
+    "sheet_sha256": {
+      "type": "string"
+    },
+    "reason": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "i2c",
+    "uart",
+    "evidence",
+    "sheet_sha256",
+    "reason"
+  ]
+}

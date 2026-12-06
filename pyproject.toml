@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jlceda-stm32-bringup"
+version = "0.1.0"
+description = "Evidence-driven STM32 firmware migration from EasyEDA Pro schematics"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+
+[project.optional-dependencies]
+verify = ["unicorn==2.1.4", "pyelftools==0.32"]
+
+[project.scripts]
+boardbringup = "boardbringup.cli:main"
+
+[tool.setuptools]
+packages = ["boardbringup"]
+
+[tool.setuptools.package-data]
+boardbringup = ["_eda/*.cjs", "_eda/vendor/*", "_firmware/*", "_model/*.json"]
