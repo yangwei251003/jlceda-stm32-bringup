@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from boardbringup.core import DEFAULT, HERE, observe
-from boardbringup.model import ask_codex
+from boardbringup.model import ask_codex, RejectedProposal
 from boardbringup.ollama_provider import ask_ollama
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,15 +36,21 @@ def main():
         index = next((ROOT/"examples"/case).glob("*.eprj3"))
         facts = observe(index, DEFAULT)
         operation = ask_ollama if args.provider == "ollama" else ask_codex
-        plan, rec = operation(facts, args.model)
+        try:
+            plan, rec = operation(facts, args.model)
+        except RejectedProposal as exc:
+            rec = exc.record
+            plan = {"status":"rejected","i2c":"","uart":""}
         rec["implementation_sha256"] = implementation
         rec["validated_at_utc"] = datetime.now(timezone.utc).isoformat()
         (args.out/(case+".json")).write_bytes((json.dumps(rec,ensure_ascii=False,indent=2)+"\n").encode())
         print(case,plan["status"],plan["i2c"],plan["uart"],flush=True)
+        return rec["validation"] == "accepted"
 
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        list(pool.map(measure, ("rev-a","rev-b","conflict","usart2")))
+        results = list(pool.map(measure, ("rev-a","rev-b","conflict","usart2")))
+    return 0 if all(results) else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

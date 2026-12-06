@@ -7,8 +7,8 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
-from .core import BoardError, validate_proposal
-from .model import SCHEMA, make_prompt
+from .core import BoardError
+from .model import make_prompt, proposal_schema, checked_record
 
 
 def ask_ollama(facts: dict, model: str) -> tuple[dict, dict]:
@@ -34,14 +34,13 @@ def ask_ollama(facts: dict, model: str) -> tuple[dict, dict]:
     version = request("/api/version")["version"]
     prompt = make_prompt(facts)
     response = request("/api/chat",{"model":model,"messages":[{"role":"user","content":prompt}],
-                       "format":json.loads(SCHEMA.read_text(encoding="utf8")),"stream":False,"think":False,
-                       "options":{"temperature":0,"seed":42,"num_ctx":4096,"num_predict":850}})
+                       "format":proposal_schema(facts),"stream":False,"think":True,
+                       "options":{"temperature":0,"seed":42,"num_ctx":6144,"num_predict":2600}})
     if not response.get("done") or response.get("model") != model:
         raise BoardError("Local provider returned an incomplete or different model response")
     proposal = json.loads(response["message"]["content"])
-    decision = validate_proposal(proposal,facts)
-    return decision, {"runtime":"Ollama","host":"Ollama "+version,"model_requested":model,
+    return checked_record({"runtime":"Ollama","host":"Ollama "+version,"model_requested":model,
                       "model_returned":response["model"],"model_digest":item["digest"],
                       "family":item.get("details",{}).get("family"),"transport":"local /api/chat",
-                      "prompt":prompt,"response":proposal,"validation":"accepted",
-                      "sheet_sha256":facts["source"]["sheet_sha256"]}
+                      "prompt":prompt,"response":proposal,
+                      "sheet_sha256":facts["source"]["sheet_sha256"]}, facts)
