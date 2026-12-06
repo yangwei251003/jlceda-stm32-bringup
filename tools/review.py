@@ -48,7 +48,7 @@ def main():
         emit(stage, "command", "boardbringup " + " ".join(short(x) for x in argv))
         process = subprocess.run([sys.executable,"-m","boardbringup",*map(str,argv)], cwd=ROOT,
                                  env=dict(os.environ, PYTHONIOENCODING="utf-8"),
-                                 capture_output=True, encoding="utf8", timeout=240)
+                                 capture_output=True, encoding="utf8", timeout=420)
         if process.returncode != expect:
             raise RuntimeError(f"{name} exit {process.returncode}, expected {expect}. {process.stderr}")
         data = json.loads(process.stdout) if expect != 2 else {"diagnostic": process.stderr.strip()}

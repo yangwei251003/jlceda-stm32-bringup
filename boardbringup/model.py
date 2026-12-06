@@ -62,35 +62,62 @@ class RejectedProposal(BoardError):
         self.record = record
 
 
-def checked_record(record: dict, facts: dict) -> tuple[dict, dict]:
-    try:
-        decision = validate_proposal(record["response"], facts)
-    except BoardError as exc:
-        record.update(validation="rejected", diagnostic=str(exc))
-        raise RejectedProposal(str(exc),record) from exc
-    record["validation"] = "accepted"
-    return decision, record
+def run_validated(facts: dict, metadata: dict, request) -> tuple[dict, dict]:
+    initial = make_prompt(facts)
+    prompt = initial
+    attempts = []
+    for attempt in range(2):
+        proposal = request(prompt)
+        record = dict(metadata, prompt=initial, response=proposal, attempts=attempts,
+                      sheet_sha256=facts["source"]["sheet_sha256"])
+        try:
+            decision = validate_proposal(proposal, facts)
+        except BoardError as exc:
+            diagnostic = str(exc)
+            step = {"response":proposal,"validation":"rejected","diagnostic":diagnostic}
+            attempts.append(step)
+            if attempt:
+                record.update(validation="rejected",diagnostic=diagnostic)
+                raise RejectedProposal(diagnostic,record) from exc
+            # Give the model a factual counterexample and the contract. The expected
+            # mapping or decision from the deterministic solver is never sent back.
+            owners = {}
+            for role,row in facts["roles"].items():
+                owners.setdefault(row["mcu_pin"],[]).append(role)
+            overlaps = {p:roles for p,roles in owners.items() if len(roles)>1}
+            hint = ("Independent verifier rejected the previous proposal. Re-evaluate the physical roles. "
+                    "MCU pins shared by roles: "+json.dumps(overlaps)+". "
+                    "A blocked decision must leave BOTH i2c and uart as empty strings, even when you "
+                    "can name which peripherals would conflict. A ready decision must match both ordered pairs. "
+                    "Check each evidence entry against the MCU-side pin. Return a complete corrected JSON object.")
+            step["feedback_to_model"] = hint
+            prompt = initial+"\nYour previous reply: "+json.dumps(proposal,ensure_ascii=False)+"\n"+hint
+            continue
+        attempts.append({"validation":"accepted"})
+        record["validation"] = "accepted"
+        return decision, record
+    raise AssertionError("unreachable validation state")
 
 
 def ask_codex(facts: dict, model: str, executable: str | None = None) -> tuple[dict, dict]:
     program = executable or os.environ.get("BOARDBRINGUP_CODEX") or shutil.which("codex")
     if not program:
         raise BoardError("Install and sign in to Codex CLI or set BOARDBRINGUP_CODEX")
-    prompt = make_prompt(facts)
-    version = subprocess.check_output([program, "--version"], encoding="utf8", timeout=45).strip()
-    with tempfile.TemporaryDirectory() as scratch:
-        output = Path(scratch) / "answer.json"
-        schema_file = Path(scratch) / "proposal-schema.json"
-        schema_file.write_text(json.dumps(proposal_schema(facts)),encoding="utf8")
-        args = [program, "exec", "--ephemeral", "--ignore-user-config", "--skip-git-repo-check",
-                "--sandbox", "read-only", "--model", model, "--output-schema", str(schema_file),
-                "--color", "never", "-o", str(output), "-"]
-        run = subprocess.run(args, cwd=scratch, input=prompt, capture_output=True, encoding="utf8",
-                             errors="replace", timeout=180)
-        if run.returncode or not output.is_file():
-            # No authentication data or full provider logs are written to a trace.
-            raise BoardError(f"Codex CLI failed (exit {run.returncode}). Check the CLI login, model and service connectivity.")
-        response = json.loads(output.read_text(encoding="utf-8-sig"))
-    return checked_record({"provider": "OpenAI", "model_requested": model, "host": version,
-                      "transport": "codex exec", "prompt": prompt, "response": response,
-                      "sheet_sha256": facts["source"]["sheet_sha256"]}, facts)
+    version = subprocess.check_output([program,"--version"],encoding="utf8",timeout=45).strip()
+
+    def request(prompt):
+        with tempfile.TemporaryDirectory() as scratch:
+            output = Path(scratch) / "answer.json"
+            schema_file = Path(scratch) / "proposal-schema.json"
+            schema_file.write_text(json.dumps(proposal_schema(facts)),encoding="utf8")
+            args = [program,"exec","--ephemeral","--ignore-user-config","--skip-git-repo-check",
+                    "--sandbox","read-only","--model",model,"--output-schema",str(schema_file),
+                    "--color","never","-o",str(output),"-"]
+            run = subprocess.run(args,cwd=scratch,input=prompt,capture_output=True,encoding="utf8",
+                                 errors="replace",timeout=180)
+            if run.returncode or not output.is_file():
+                raise BoardError(f"Codex CLI failed (exit {run.returncode}). Check CLI login, model and service connectivity.")
+            return json.loads(output.read_text(encoding="utf-8-sig"))
+
+    return run_validated(facts,{"provider":"OpenAI","model_requested":model,"host":version,
+                                "transport":"codex exec"},request)

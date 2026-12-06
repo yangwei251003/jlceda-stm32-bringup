@@ -15,10 +15,15 @@
       "rx": "U1.43"
     },
     "sheet_sha256": "caf8c002335ebc04be54880da0279744e60c4d96cad9e19db620c07e08bd3c36",
-    "reason": "按接线顺序，两个接口分别匹配 I2C1_PB6_PB7 和 USART1_PB6_PB7。SCL 与 TX 共用 PB6（U1.42，SENSOR_CLK），SDA 与 RX 共用 PB7（U1.43，SENSOR_DATA）。两个接口无法在这组引脚上同时工作，因此两项映射均留空。PA13、PA14 的 SWD 保留要求未受影响。"
+    "reason": "按实际接线，SCL 与 TX 共用 PB6（U1.42），SDA 与 RX 共用 PB7（U1.43）。两组接线分别匹配 I2C1_PB6_PB7 和 USART1_PB6_PB7，但两个外设无法同时占用这对引脚，因此两项映射均留空。SWD 预留的 PA13 和 PA14 未涉及此次冲突。"
   },
+  "attempts": [
+    {
+      "validation": "accepted"
+    }
+  ],
   "sheet_sha256": "caf8c002335ebc04be54880da0279744e60c4d96cad9e19db620c07e08bd3c36",
   "validation": "accepted",
-  "implementation_sha256": "fa269426776083738785f7e89ae8ec78e54c6835a20b2a22ed615018ec054545",
-  "validated_at_utc": "2026-12-06T14:05:50.242440+00:00"
+  "implementation_sha256": "b2f10ebb4673f2ec7e11f69f4230c5f349aecd92113a37cfbec66778419a0f4f",
+  "validated_at_utc": "2026-12-06T14:11:56.459237+00:00"
 }

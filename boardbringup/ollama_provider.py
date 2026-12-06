@@ -8,7 +8,7 @@ import urllib.request
 from urllib.parse import urlsplit
 
 from .core import BoardError
-from .model import make_prompt, proposal_schema, checked_record
+from .model import proposal_schema, run_validated
 
 
 def ask_ollama(facts: dict, model: str) -> tuple[dict, dict]:
@@ -32,15 +32,15 @@ def ask_ollama(facts: dict, model: str) -> tuple[dict, dict]:
     if item is None:
         raise BoardError(f"Ollama model {model} not found. Pull the exact tag before running.")
     version = request("/api/version")["version"]
-    prompt = make_prompt(facts)
-    response = request("/api/chat",{"model":model,"messages":[{"role":"user","content":prompt}],
-                       "format":proposal_schema(facts),"stream":False,"think":True,
-                       "options":{"temperature":0,"seed":42,"num_ctx":6144,"num_predict":2600}})
-    if not response.get("done") or response.get("model") != model:
-        raise BoardError("Local provider returned an incomplete or different model response")
-    proposal = json.loads(response["message"]["content"])
-    return checked_record({"runtime":"Ollama","host":"Ollama "+version,"model_requested":model,
-                      "model_returned":response["model"],"model_digest":item["digest"],
-                      "family":item.get("details",{}).get("family"),"transport":"local /api/chat",
-                      "prompt":prompt,"response":proposal,
-                      "sheet_sha256":facts["source"]["sheet_sha256"]}, facts)
+
+    def propose(prompt):
+        response = request("/api/chat",{"model":model,"messages":[{"role":"user","content":prompt}],
+                           "format":proposal_schema(facts),"stream":False,"think":True,
+                           "options":{"temperature":0,"seed":42,"num_ctx":6144,"num_predict":2600}})
+        if not response.get("done") or response.get("model") != model:
+            raise BoardError("Local provider returned an incomplete or different model response")
+        return json.loads(response["message"]["content"])
+
+    return run_validated(facts,{"runtime":"Ollama","host":"Ollama "+version,"model_requested":model,
+                         "model_returned":model,"model_digest":item["digest"],
+                         "family":item.get("details",{}).get("family"),"transport":"local /api/chat"},propose)

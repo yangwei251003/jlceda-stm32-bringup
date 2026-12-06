@@ -15,10 +15,15 @@
       "rx": "U1.31"
     },
     "sheet_sha256": "cec4b9221d5e45be431172e4c2990a47eeb4e1aedbaeb39d6474169a68af9d72",
-    "reason": "按表中实际连线，SCL 接 PB8，SDA 接 PB9，与所选 I2C1 映射的顺序一致。TX 接 PA9，RX 接 PA10，与所选 USART1 映射的顺序一致。四个信号各用一个独立引脚，SWD 专用的 PA13 和 PA14 仍保留，因此两个接口可同时使用。"
+    "reason": "按表中实际接线，SCL 接 PB8，SDA 接 PB9，与 I2C1_PB8_PB9 的顺序一致；TX 接 PA9，RX 接 PA10，与 USART1_PA9_PA10 的顺序一致。四个信号各用一个独立引脚，均未占用 SWD 保留的 PA13 和 PA14，因此两组映射可同时使用。"
   },
+  "attempts": [
+    {
+      "validation": "accepted"
+    }
+  ],
   "sheet_sha256": "cec4b9221d5e45be431172e4c2990a47eeb4e1aedbaeb39d6474169a68af9d72",
   "validation": "accepted",
-  "implementation_sha256": "fa269426776083738785f7e89ae8ec78e54c6835a20b2a22ed615018ec054545",
-  "validated_at_utc": "2026-12-06T14:05:19.362054+00:00"
+  "implementation_sha256": "b2f10ebb4673f2ec7e11f69f4230c5f349aecd92113a37cfbec66778419a0f4f",
+  "validated_at_utc": "2026-12-06T14:11:25.825428+00:00"
 }

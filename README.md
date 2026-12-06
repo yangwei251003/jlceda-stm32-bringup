@@ -8,6 +8,8 @@
 
 [播放 76 秒实操](https://yangwei251003.github.io/jlceda-stm32-bringup/) · [立项目标与评分](docs/acceptance.md) · [真实模型记录](evidence/model/) · [公开 CI](https://github.com/yangwei251003/jlceda-stm32-bringup/actions/workflows/reproduce.yml) · [实板验证安排](docs/bench.md) · [独立试用任务卡](docs/tryout.md)
 
+[![从新版原理图生成板级改动后，ARM 初始化通过 23 项检查](docs/media/poster.jpg)](https://yangwei251003.github.io/jlceda-stm32-bringup/)
+
 ## 安装
 
 需要 Python 3.10 或以上、Node.js 18 或以上，编译需要 `arm-none-eabi-gcc` 和 `arm-none-eabi-objcopy` 在 PATH 中。Windows 可使用 STM32CubeCLT 随附的 GNU 工具，或安装 Arm GNU Toolchain 的 AArch32 bare-metal 版本。Ubuntu 安装 `gcc-arm-none-eabi binutils-arm-none-eabi`。依赖安装完成后，确定性验证可离线运行。[ST 工具链](https://www.st.com/en/development-tools/stm32cubeclt.html) · [Arm 工具链](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads)
@@ -64,7 +66,7 @@ boardbringup plan examples/rev-b/F103-rev-b.eprj3 --model gpt-6.2-astra
 python tools/check_models.py --model gpt-6.2-astra --out out/model-1
 ```
 
-第二条对同一版本的四份工程分别调用模型。OpenAI · gpt-6.2-astra 的四份实际提案、提示词和模型标识已归档。模型收到从工程和 ST 原厂 XML 读出的端点、引脚能力和器件约束，选择可共存的映射或说明冲突。验证器逐项检查其物理脚号、页指纹及映射，验证过的选择才进入固件生成。默认离线入口可在无模型账号的 CI 上复核。归档结果只作证据，执行路径从不读取这些文件代替模型调用。[逐案运行记录](evidence/model/)
+第二条对同一版本的四份工程分别调用模型。OpenAI · gpt-6.2-astra 实测 4/4，同版同组的阿里 Qwen3-1.7B（Ollama 本地运行）实测 3/4。本地模型的冲突提案被拒绝，完整厂商计数为一家。两者的实际输入、提案、实现指纹和校验结果均已归档。模型收到从工程和 ST 原厂 XML 读出的端点、引脚能力和器件约束，选择可共存的映射或说明冲突。验证器逐项检查其物理脚号、页指纹及映射，验证过的选择才进入固件生成。首个提案不合格时，验证器把实际争用的物理脚和违反的输出约定交给模型纠正一次。修正仍失败则阻断，保留原始答复与诊断。默认离线入口可在无模型账号的 CI 上复核。归档结果只作证据，执行路径从不读取这些文件代替模型调用。[逐案运行记录](evidence/model/)
 
 ### 保留用户指定的约束
 

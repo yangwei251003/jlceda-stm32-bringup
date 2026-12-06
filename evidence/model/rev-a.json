@@ -15,10 +15,15 @@
       "rx": "U1.31"
     },
     "sheet_sha256": "bf7487a4ba0d61f99d650a4938e88bb44d0839d46e369f6cdd42fd0997fad3ae",
-    "reason": "传感器的 SCL 接 PB6，SDA 接 PB7，匹配 I2C1_PB6_PB7。调试串口的 TX 接 PA9，RX 接 PA10，匹配 USART1_PA9_PA10。PB6 和 PB7 的 USART1 复用能力不改变实际接线。两个接口使用四个不同的 MCU 引脚，可以同时工作，PA13 和 PA14 仍保留给 SWD。"
+    "reason": "传感器的 SCL 接 PB6，SDA 接 PB7，按顺序匹配 I2C1_PB6_PB7。调试串口的 TX 接 PA9，RX 接 PA10，按顺序匹配 USART1_PA9_PA10。PB6 和 PB7 也支持 USART1 复用功能，但本板的串口接在 PA9 和 PA10。两组接口使用四个不同的引脚，且均避开 SWD 保留的 PA13 和 PA14，可同时使用。"
   },
+  "attempts": [
+    {
+      "validation": "accepted"
+    }
+  ],
   "sheet_sha256": "bf7487a4ba0d61f99d650a4938e88bb44d0839d46e369f6cdd42fd0997fad3ae",
   "validation": "accepted",
-  "implementation_sha256": "fa269426776083738785f7e89ae8ec78e54c6835a20b2a22ed615018ec054545",
-  "validated_at_utc": "2026-12-06T14:05:21.809260+00:00"
+  "implementation_sha256": "b2f10ebb4673f2ec7e11f69f4230c5f349aecd92113a37cfbec66778419a0f4f",
+  "validated_at_utc": "2026-12-06T14:11:25.440735+00:00"
 }

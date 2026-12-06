@@ -10,7 +10,7 @@ from pathlib import Path
 from boardbringup.core import DEFAULT, BoardError, observe, solve, validate_proposal
 from boardbringup.firmware import build_tree, deliver, sha
 from boardbringup.verify import verify
-from boardbringup.model import make_prompt
+from boardbringup.model import make_prompt, RejectedProposal, run_validated
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -88,6 +88,33 @@ class InterfaceTests(unittest.TestCase):
             self.assertTrue(any("U1.42" in x and "J2.1" in x for x in decision["faults"]))
             self.assertEqual(list(out.iterdir()), [out/"keep.me"])
             self.assertEqual((out/"keep.me").read_text(), "working")
+
+    def test_persistent_model_error_is_never_replaced_with_a_solver_answer(self):
+        historical = json.loads((ROOT/"evidence/development/qwen-conflict-before-feedback.json").read_text(encoding="utf8"))
+        prompts = []
+        def replay_for_validator(prompt):
+            prompts.append(prompt)
+            return historical["response"]
+
+        with self.assertRaises(RejectedProposal) as failure:
+            run_validated(read("conflict"),{"test":"historical response replay"},replay_for_validator)
+        self.assertEqual(len(prompts),2)
+        self.assertIn("U1.42",prompts[1])
+        self.assertEqual(failure.exception.record["validation"],"rejected")
+
+    def test_cross_vendor_records_share_inputs_and_installed_implementation(self):
+        archive = ROOT/"evidence/model"
+        for name in ("rev-a","rev-b","conflict","usart2"):
+            host=json.loads((archive/(name+".json")).read_text(encoding="utf8"))
+            local=json.loads((archive/"qwen3-1.7b"/(name+".json")).read_text(encoding="utf8"))
+            for key in ("sheet_sha256","prompt","implementation_sha256"):
+                self.assertEqual(host[key],local[key])
+            self.assertIn(local["validation"],("accepted","rejected"))
+            if local["validation"]=="accepted":
+                validate_proposal(local["response"],read(name))
+            else:
+                with self.assertRaises(BoardError):
+                    validate_proposal(local["response"],read(name))
 
     def test_user_locked_uart_instance_changes_migration_decision(self):
         with tempfile.TemporaryDirectory() as tmp:
