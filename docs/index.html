@@ -10,6 +10,48 @@ nav{display:flex;flex-wrap:wrap;gap:8px 26px;margin:20px 0}.links a{color:#185f5
 <h1>同一份固件，换板后还能工作吗？</h1>
 <p>76 秒实操。从两版 STM32 原理图定位接线差异，复现旧固件失配，再由模型提出修复。最后保留网络名，现场断开一段原理图连线，观察助手如何报错。</p>
 <video controls playsinline preload="metadata" poster="media/poster.jpg" aria-label="STM32 改板固件适配助手实操"><source src="media/software-demo.mp4" type="video/mp4"><track kind="captions" src="media/demo.zh.vtt" srclang="zh" label="简体中文"></video>
+<section id="chapters" aria-label="演示章节与复核记录">
+<h2>定位到一次改板判断</h2>
+<div><button data-at="0.24">00:00 · 引脚差异</button>
+<button data-at="8">00:08 · 旧固件失配</button>
+<button data-at="20.44">00:20 · 修复验证</button>
+<button data-at="62.88">01:03 · 断线反例</button></div>
+<article aria-live="polite"><strong></strong><p></p><a></a></article>
+<small>依据视频字幕定位。点选后暂停，按播放继续。寄存器执行和断线复现均为软件验证。</small>
+</section>
+<style>
+#chapters{padding:18px 0}#chapters button{font:inherit;font-size:15px;padding:10px 14px;margin:4px 0;border-radius:10px;border:1px solid #376565;background:white;color:#143d3f;cursor:pointer}
+#chapters [aria-current=true]{background:#15544e;color:white}
+#chapters article{margin:12px 0;padding:18px;background:white;border-left:4px solid #168377}
+#chapters a{color:#185f59;overflow-wrap:anywhere}
+</style>
+<script>
+const records=[
+ ['A 板与 B 板','对照 PB6/PB7 与 PB8/PB9，核实 I²C1 重映射和板级宏的变化。','A-to-B.patch'],
+ ['为什么编译通过仍然失配','将旧 ELF 放到改板约束下，检查实际 AFIO 与新接线的差异。','old-image-on-B.json'],
+ ['修复后的执行记录','从复位起检查初始化路径，逐项核对修复后寄存器检查结果。','B-execution.json'],
+ ['同名网络不能替代实际连通','移动原理图副本上的线端，检查时钟线到 MCU 的连通判定。','events.jsonl#L37-L40']
+]
+const video=document.querySelector('video'),area=document.querySelector('#chapters')
+const buttons=Array.from(area.querySelectorAll('button'))
+let selected=-1
+function show(i){
+ if(selected===i)return
+ selected=i
+ const [title,detail,file]=records[i]
+ buttons.forEach((b,j)=>b.setAttribute('aria-current',String(i===j)))
+ area.querySelector('strong').textContent=title
+ area.querySelector('p').textContent=detail
+ const link=area.querySelector('a')
+ link.href='https://github.com/yangwei251003/jlceda-stm32-bringup/blob/main/evidence/software/'+file
+ link.textContent='复核 '+file+' ↗'
+}
+buttons.forEach((b,i)=>b.onclick=()=>{
+ video.pause();video.currentTime=Number(b.dataset.at);show(i)
+})
+video.ontimeupdate=()=>show(buttons.reduce((k,b,i)=>video.currentTime+.025>=Number(b.dataset.at)?i:k,0))
+show(0)
+</script>
 <nav><a href="https://github.com/yangwei251003/jlceda-stm32-bringup">源码与复现命令</a><a href="https://github.com/yangwei251003/jlceda-stm32-bringup/blob/main/docs/acceptance.md">目标验收表</a><a href="https://github.com/yangwei251003/jlceda-stm32-bringup/tree/main/evidence/model">查阅模型原始记录</a><a href="media/software-demo.mp4" download>下载 MP4</a></nav>
 <details><summary>软件验证范围与录制说明</summary><p>演示从项目命令的实时运行读取数据。画面中的寄存器结果来自 ARM 指令模拟执行。板上串口通信和 I²C 应答另行测量。中文旁白使用微软晓晓服务端语音，动作音效来自 Kenney Interface Sounds（CC0）。</p></details>
 <p><small>#嘉立创EDA AI生态热身赛</small></p></main></body></html>
