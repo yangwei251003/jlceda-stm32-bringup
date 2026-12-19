@@ -86,7 +86,11 @@ def observe(index: Path, assignment: dict, sheet: str | None = None) -> dict:
         facts[role] = {"endpoint": endpoint, "net": net["name"], "mcu_pin": ref+"."+pin["num"],
                        "pad": pad, "functions": sorted(s.get("Name") for s in device_pin.findall("{*}Signal")
                                                        if s.get("Name", "").startswith(("I2C","USART")))}
+    # PC13 is package pin 2. Avoid a board LED override on a routed net.
+    pc13_nets = [net["name"] for net in eda["nets"] if any(
+        p["ref"] == ref and p["num"] == "2" for p in net["pins"])]
     return {"source": {k: eda[k] for k in ("index","sheet","file","index_sha256","sheet_sha256","wire_count")},
+            "pc13_nets": pc13_nets,
             "device": mcu, "roles": facts, "st_data": {"file": ST_DATA.name,
             "package": database.get("Package"), "sha256": hashlib.sha256(raw_pins).hexdigest()}}
 

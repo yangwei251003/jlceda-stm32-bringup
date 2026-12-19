@@ -1,4 +1,8 @@
 #include "board.h"
+#include "profile.h"
+#ifdef BENCH_PC13
+#include "bench_led.h"
+#endif
 
 static int hex_digit(int c) {
     if (c >= '0' && c <= '9') return c - '0';
@@ -8,9 +12,15 @@ static int hex_digit(int c) {
 }
 
 void app_main(void) {
+#ifdef BENCH_PC13
+    led_begin();
+#endif
     uart_write("F103 READY 115200; ? or Pxx\r\n");
     unsigned digits = 0, address = 0;
     for (;;) {
+#ifdef BENCH_PC13
+        led_tick();
+#endif
         int c = uart_read();
         if (c == -1) continue;
         if (c == 'P' || c == 'p') {

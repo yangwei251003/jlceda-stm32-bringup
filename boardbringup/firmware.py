@@ -56,10 +56,16 @@ def json_file(path: Path, data: dict):
     path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf8")
 
 
-def deliver(out: Path, facts: dict, decision: dict, previous=None, trace=None) -> dict:
+def deliver(out: Path, facts: dict, decision: dict, previous=None, trace=None,
+            *, pc13_led: bool = False, probe_address: int | None = None) -> dict:
     from .verify import verify
     if decision["status"] != "ready":
         raise BoardError("Blocked: " + " | ".join(decision["faults"]))
+    if pc13_led and facts.get("pc13_nets") != []:
+        raise BoardError("PC13 is already routed or its availability is unknown")
+    if probe_address is not None and (not pc13_led or type(probe_address) is not int
+                                      or not 0x08 <= probe_address <= 0x77):
+        raise BoardError("Startup probe requires the PC13 profile and a valid 7-bit address")
     dest = out.resolve()
     if dest.exists():
         raise BoardError(f"Output exists: {dest.name}. Choose a new directory.")
@@ -70,6 +76,12 @@ def deliver(out: Path, facts: dict, decision: dict, previous=None, trace=None) -
         with tempfile.TemporaryDirectory(dir=dest.parent) as scratch:
             stage = Path(scratch) / "firmware"
             shutil.copytree(HERE / "_firmware", stage)
+            profile = "#pragma once\n"
+            if pc13_led:
+                profile += "#define BENCH_PC13 1\n"
+                if probe_address is not None:
+                    profile += f"#define BENCH_ADDRESS 0x{probe_address:02x}u\n"
+            (stage / "profile.h").write_bytes(profile.encode())
             new = header(decision, facts)
             (stage / "board_config.h").write_bytes(new.encode())
             json_file(stage / "source.json", facts)
@@ -84,6 +96,8 @@ def deliver(out: Path, facts: dict, decision: dict, previous=None, trace=None) -
                 (stage / "migration.patch").write_bytes("".join(patch).encode())
                 json_file(stage / "source-before.json", old_facts)
             build = build_tree(stage)
+            build["pc13_led"] = pc13_led
+            build["startup_probe_7bit"] = probe_address
             json_file(stage / "build.json", build)
             result = verify(facts, stage / "firmware.elf")
             if not result["passed"]:

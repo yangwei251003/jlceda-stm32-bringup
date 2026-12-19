@@ -39,7 +39,14 @@ def main():
             sub.add_argument("--model", metavar="MODEL_ID", help="make a fresh model call and validate the proposal")
         if name in ("build", "migrate"):
             sub.add_argument("--out", required=True, type=Path, help="new output directory")
+            sub.add_argument("--pc13-led", action="store_true",
+                             help="opt in to a confirmed active-low, current-limited PC13 board LED")
+            sub.add_argument("--probe-address", type=lambda value: int(value, 0),
+                             help="with --pc13-led, probe one known 7-bit I2C address once at startup")
     args = parser.parse_args()
+    if getattr(args, "probe_address", None) is not None:
+        if not args.pc13_led or not 0x08 <= args.probe_address <= 0x77:
+            parser.error("--probe-address needs --pc13-led and a 7-bit address in 0x08..0x77")
     try:
         if args.command == "inspect":
             output(read_project(args.project, args.sheet))
@@ -64,7 +71,8 @@ def main():
         if args.command == "plan" or decision["status"] == "blocked":
             output({"facts": facts, "decision": decision, "model_run": trace})
             return 0 if decision["status"] == "ready" else 1
-        result = deliver(args.out, facts, decision, previous, trace)
+        result = deliver(args.out, facts, decision, previous, trace,
+                         pc13_led=args.pc13_led, probe_address=args.probe_address)
         output({k: result[k] for k in ("output","decision","build")} | {"verified": result["verify"]["passed"]})
         return 0
     except (BoardError, OSError, ValueError, subprocess.SubprocessError) as exc:
