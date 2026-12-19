@@ -13,6 +13,18 @@ from boardbringup.ollama_provider import ask_ollama
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def implementation_sha256():
+    # Bind benchmarks to the actual installed implementation, including the readers
+    # and vendor data. Use logical LF for text sources across Git checkout settings.
+    h = hashlib.sha256()
+    for file in sorted(HERE.rglob("*"), key=lambda p: p.relative_to(HERE).as_posix()):
+        if file.is_file() and "__pycache__" not in file.parts:
+            data = file.read_bytes().replace(b"\r\n", b"\n")
+            name = file.relative_to(HERE).as_posix().encode()
+            h.update(len(name).to_bytes(4,"big") + name + len(data).to_bytes(8,"big") + data)
+    return h.hexdigest()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--provider", choices=("codex","ollama"), default="codex")
@@ -22,15 +34,7 @@ def main():
     args = ap.parse_args()
     args.out.mkdir(parents=True,exist_ok=False)
 
-    # Bind benchmarks to the actual installed implementation, including the readers
-    # and vendor data. Use logical LF for text sources across Git checkout settings.
-    h = hashlib.sha256()
-    for file in sorted(HERE.rglob("*")):
-        if file.is_file() and "__pycache__" not in file.parts:
-            data = file.read_bytes().replace(b"\r\n", b"\n")
-            name = file.relative_to(HERE).as_posix().encode()
-            h.update(len(name).to_bytes(4,"big") + name + len(data).to_bytes(8,"big") + data)
-    implementation = h.hexdigest()
+    implementation = implementation_sha256()
 
     def measure(case):
         index = next((ROOT/"examples"/case).glob("*.eprj3"))

@@ -16,6 +16,10 @@
 - AFIO_MAPR、USART1/2 的时钟门控与中断向量、DMA1 发送请求通道、I²C 100 kHz 配置分别查 [RM0008](https://www.st.com/resource/en/reference_manual/rm0008-stm32f103xx-advanced-armbased-32bit-mcus-stmicroelectronics.pdf) 的 GPIO AFIO 重映射、RCC、DMA 请求映射、I²C、USART 章节，以及 [ST CMSIS 器件头文件](https://github.com/STMicroelectronics/cmsis-device-f1/blob/master/Include/stm32f103xb.h) 的 IRQn 和外设基地址。
 - 编译由 GNU Arm 工具链完成。执行验证使用 [Unicorn](https://github.com/unicorn-engine/unicorn) 和 [pyelftools](https://github.com/eliben/pyelftools)。仓库代码自带启动文件和教学用驱动，编译器和模拟器以安装依赖提供。发布源码遵循 MIT，第三方文件保留各自许可。
 
+## 独立复核
+
+在嘉立创 EDA 专业版 4.1.126 实际打开四份工程并[导出 Protel 2 网表](../evidence/native/)，与独立读取器逐个比对网络和端点。随后对照[重新请求模型生成的 B 版固件与此前实板镜像](../evidence/continuity/)。网表、固件、实板和用户体验分别记录。
+
 ## 重建工程
 
 克隆上述固定提交的嘉立创构建器，运行 `python tools/build_examples.py --sdk 构建器目录 --out 新目录`。构建器会给新建工程分配新 UUID 与时间，重建后比较连接关系和期望脚号。仓内已放入四套工程，普通用户复现无需重建。

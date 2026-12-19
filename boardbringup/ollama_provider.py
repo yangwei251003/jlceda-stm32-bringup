@@ -22,7 +22,7 @@ def ask_ollama(facts: dict, model: str) -> tuple[dict, dict]:
         payload = None if body is None else json.dumps(body,ensure_ascii=False).encode("utf8")
         req = urllib.request.Request(base+path,data=payload,headers={"Content-Type":"application/json"})
         try:
-            with client.open(req,timeout=180) as result:
+            with client.open(req,timeout=420 if body else 15) as result:
                 return json.load(result)
         except (OSError, ValueError) as exc:
             raise BoardError(f"Local Ollama call {path} failed: {exc}") from exc
@@ -36,11 +36,11 @@ def ask_ollama(facts: dict, model: str) -> tuple[dict, dict]:
     def propose(prompt):
         response = request("/api/chat",{"model":model,"messages":[{"role":"user","content":prompt}],
                            "format":proposal_schema(facts),"stream":False,"think":True,
-                           "options":{"temperature":0,"seed":42,"num_ctx":6144,"num_predict":2600}})
+                           "options":{"temperature":0,"seed":42,"num_ctx":6144,"num_predict":4096}})
         if not response.get("done") or response.get("model") != model:
             raise BoardError("Local provider returned an incomplete or different model response")
         return json.loads(response["message"]["content"])
 
     return run_validated(facts,{"runtime":"Ollama","host":"Ollama "+version,"model_requested":model,
-                         "model_returned":model,"model_digest":item["digest"],
-                         "family":item.get("details",{}).get("family"),"transport":"local /api/chat"},propose)
+                         "model_returned":model,"think":True,"seed":42,"temperature":0,"model_digest":item["digest"],
+                         "family":item.get("details",{}).get("family"),"transport":"local /api/chat"},propose,actions=True)
