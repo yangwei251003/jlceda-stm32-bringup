@@ -53,7 +53,7 @@ def proposal_schema(facts: dict) -> dict:
     old = schema["properties"]
     schema["properties"] = {
         "evidence": old["evidence"],
-        "action": {"type": "string", "enum": list(action_options())},
+        "action": {"type": "string", "enum": list(action_codes())},
         "sheet_sha256": old["sheet_sha256"],
     }
     schema["required"] = list(schema["properties"])
@@ -95,13 +95,63 @@ BLOCKS = {"blocked_shared_pin": REASONS[1], "blocked_unsupported_pair": REASONS[
           "blocked_revision_lock": REASONS[3]}
 
 
-def action_options() -> dict[str, tuple[str, str]]:
+def action_options(protocol="action-v9") -> dict[str, tuple[str, str]]:
     # Full Cartesian product, deliberately including conflicting combinations.
     # Never filter choices by the answer or by the input project.
-    return {**dict.fromkeys(BLOCKS, ("", "")), **{f"{i}+{u}": (i, u) for i in I2C for u in UART}}
+    options = dict.fromkeys(BLOCKS, ("", ""))
+    for i in I2C:
+        for u in UART:
+            if protocol == "action-v6":
+                key = "/".join(I2C[i] + UART[u]) + " " + i.split("_")[0] + "+" + u.split("_")[0]
+            else:
+                key = f"{i}+{u}"
+            options[key] = (i, u)
+    return options
 
 
-def choice_prompt(facts: dict, protocol="action-v5") -> str:
+def action_codes():
+    # Invariant across boards. Single-character labels avoid long common
+    # prefixes during constrained decoding on small local models.
+    return dict(zip("XYZABCDEF", action_options()))
+
+
+def compact_table(items, owners):
+    lines = ["选项表（所有工程共用）。代号只填一个大写字母。",
+             "X 多个角色共享同一个物理脚", "Y 不支持的引脚组合", "Z 违反旧版保留要求"]
+    for code, key in action_codes().items():
+        i, u = action_options()[key]
+        if i:
+            lines.append(f"{code} " + " ".join(I2C[i]+UART[u]) + "  " + i.split("_")[0] + " + " + u.split("_")[0])
+    lines.extend(["必须依次判断：",
+                  "1. 一只脚连了多个角色，选 X，结束。即使表中有相同的引脚组合也要选 X。",
+                  "2. 无共享脚时，按 SCL SDA TX RX 顺序找四项完全相同的行。没有选 Y。",
+                  "3. 匹配但违反 keep 选 Z。否则选择匹配行前的字母。",
+                  "各物理脚使用次数：" + "，".join(f"{k} 用了 {len(v)} 次" for k,v in owners.items()),
+                  "实际 SCL SDA TX RX：" + " ".join(items[r]["pad"] for r in ("scl","sda","tx","rx"))])
+    return lines
+
+
+def comparison_table(items, owners):
+    """Expose the pin-by-pin comparison, including impossible alternatives, without a verdict."""
+    seen = [items[r]["pad"] for r in ("scl", "sda", "tx", "rx")]
+    rows = []
+    for action, (i, u) in action_options().items():
+        if not i:
+            continue
+        marks = ["✓" if want == got else "×" for want, got in zip(seen, I2C[i]+UART[u])]
+        rows.append(" ".join(marks) + "   " + action)
+    return [
+        "逐脚对照表。✓ 表示该脚与原图相同，× 表示不同。候选组合有可能争用同一只脚。",
+        "SCL SDA TX RX　action", *rows,
+        "实物连接按 MCU 脚号分组：" + json.dumps(owners, ensure_ascii=False),
+        "优先检查每个脚上的角色数。一个脚有多个角色就选 blocked_shared_pin，禁止选接口组合。",
+        "四脚互异时，选全为 ✓ 的一行。若该行违反 keep 选 blocked_revision_lock。"
+        "没有一行全为 ✓ 时选 blocked_unsupported_pair。",
+        "只提交证据和 action，保留 SWD。"
+    ]
+
+
+def choice_prompt(facts: dict, protocol="action-v9") -> str:
     items = facts["roles"]
     rows = [f"{role}: {r['endpoint']} -> {r['mcu_pin']} ({r['pad']})"
             for role, r in items.items()]
@@ -122,14 +172,28 @@ def choice_prompt(facts: dict, protocol="action-v5") -> str:
         "找不到同时匹配的组合选 blocked_unsupported_pair。",
         "3. 若匹配的组合违反 keep，选择 blocked_revision_lock。",
         "4. 其余情况填两组引脚都完全对应的外设组合，不能改变连接。",
-        "action 可选值：" + " | ".join(action_options()),
+        "action 可选值：" + " | ".join(action_options(protocol)),
     ]
+    if protocol == "action-v6":
+        rules = [
+            "第一步，检查同一只物理脚是否有多个角色。" + json.dumps(owners, ensure_ascii=False),
+            "任意脚同时连接多个角色，立即选 blocked_shared_pin。",
+            "否则按 scl/sda/tx/rx 原顺序，逐字匹配下列每行开头的四个 GPIO，"
+            "复制完全相同的那一整行作为 action。不要自行改脚。",
+            *[a for a in action_options(protocol) if a not in BLOCKS],
+            "没有相同的行选 blocked_unsupported_pair；匹配但违反 keep 要求选 blocked_revision_lock。",
+            "原图依次读出：" + "/".join(items[r]["pad"] for r in ("scl", "sda", "tx", "rx")),
+        ]
+    if protocol == "action-v9":
+        rules = compact_table(items, owners)
+    if protocol in ("action-v7", "action-v8"):
+        rules = comparison_table(items, owners)
     if protocol == "action-v4":  # Replay the first locked-migration evidence.
         rules = [
             "先检查四个 MCU 编号。任何编号重复，都表示两个信号占用了同一只脚，action 必须选 blocked。",
             "四脚互异时，检查有序对：I2C 名末尾两项是 scl、sda，USART 名末尾两项是 tx、rx。",
             "只有两对都完全匹配且满足全部约束，才能选择对应的 I2C+USART 组合。否则选 blocked。",
-            "action 可选值：" + " | ".join(["blocked", *[a for a in action_options() if a not in BLOCKS]]),
+            "action 可选值：" + " | ".join(["blocked", *[a for a in action_options(protocol) if a not in BLOCKS]]),
             "reason 选择第一条适用的判断依据，按以下优先级：共享物理脚、引脚对不支持、违反保留要求、全部满足。保留 SWD 的 PA13 和 PA14。",
         ]
     return "\n".join([
@@ -145,7 +209,7 @@ def choice_prompt(facts: dict, protocol="action-v5") -> str:
     ])
 
 
-def decode_action(raw: dict, protocol="action-v5") -> dict:
+def decode_action(raw: dict, protocol="action-v9") -> dict:
     legacy = protocol == "action-v4"
     fields = {"action", "evidence", "sheet_sha256"}
     if legacy:
@@ -153,7 +217,9 @@ def decode_action(raw: dict, protocol="action-v5") -> dict:
     if not isinstance(raw, dict) or set(raw) != fields:
         raise BoardError("Invalid action response fields")
     action = raw["action"]
-    options = action_options()
+    if protocol == "action-v9" and isinstance(action, str):
+        action = action_codes().get(action)
+    options = action_options(protocol)
     if legacy:
         options = {"blocked": ("", ""), **{a: pair for a, pair in options.items() if a not in BLOCKS}}
     if not isinstance(action, str) or action not in options:
@@ -174,7 +240,7 @@ class RejectedProposal(BoardError):
 def run_validated(facts: dict, metadata: dict, request, *, actions=False) -> tuple[dict, dict]:
     initial = choice_prompt(facts) if actions else make_prompt(facts)
     if actions:
-        metadata = dict(metadata, protocol="action-v5", raw_replies=[])
+        metadata = dict(metadata, protocol="action-v9", raw_replies=[])
     prompt = initial
     attempts = []
     for attempt in range(2):
@@ -211,8 +277,9 @@ def run_validated(facts: dict, metadata: dict, request, *, actions=False) -> tup
                     "can name which peripherals would conflict. A ready decision must match both ordered pairs. "
                     "Check each evidence entry against the MCU-side pin. Return a complete corrected JSON object.")
             if actions:
-                if isinstance(raw, dict) and raw.get("action") in list(action_options()):
-                    i, u = action_options()[raw["action"]]
+                code = raw.get("action") if isinstance(raw, dict) else None
+                if isinstance(code, str) and code in action_codes():
+                    i, u = action_options()[action_codes()[code]]
                     if i:
                         offered = list(I2C[i] + UART[u])
                         observed = [facts["roles"][role]["pad"] for role in ("scl","sda","tx","rx")]
@@ -224,6 +291,14 @@ def run_validated(facts: dict, metadata: dict, request, *, actions=False) -> tup
                 hint = diff + ("上一次提案未通过，请重查四条物理连接，全部字段重新填写。共享物理脚的角色为 "
                         + json.dumps(overlaps, ensure_ascii=False)
                         + "。如果有共享脚则不可同时使用。注意比对候选项的端口字母及每一位数字，检查保留要求。")
+                if not overlaps:
+                    # When contention is ruled out, expose the vendor pin table
+                    # as an additional independent witness, not a solved mapping.
+                    signals = [f"{r.upper()} {pin['pad']} {pin['mcu_pin']} 可用功能 " +
+                               ", ".join(pin['functions']) for r, pin in facts["roles"].items()]
+                    hint += "\nST 芯片引脚表查询结果（只列串口和 I2C 复用功能）：\n" + "\n".join(signals)
+                    hint += ("\n脚号互异。根据上述四项功能重新核对外设实例和 GPIO 顺序，"
+                             "所有脚都有对应功能且满足保留要求时，选择与四项完全相符的一行。")
             step["feedback_to_model"] = hint
             prompt = initial+"\nYour previous reply: "+json.dumps(raw,ensure_ascii=False)+"\n"+hint
             continue

@@ -28,7 +28,7 @@ def audit(build, result, trace, facts):
     b = read(hardware / "builds.json")["firmware"]["B"]
     uart = read(hardware / "uart-b.json")
     version = trace["protocol"]
-    if version not in ("action-v4", "action-v5"):
+    if version not in ("action-v4", "action-v5", "action-v6", "action-v7", "action-v8", "action-v9"):
         raise ValueError("unsupported trace protocol")
     proposal = decode_action(trace["raw_replies"][-1], version)
     decision = validate_choice(proposal, facts)

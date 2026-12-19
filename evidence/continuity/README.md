@@ -4,7 +4,7 @@
 
 | 环节 | 可以检查的记录 |
 |---|---|
-| 读取新、旧工程并保留 TX/RX | [首测](model-run.json) · [九选项协议复测](model-v5.json)，两次 build.json、verify.json 和补丁逐字节一致 |
+| 读取新、旧工程并保留 TX/RX | [首测](model-run.json) · [第五版](model-v5.json) · [第六版](model-v6.json) · [第七版](model-v7.json) · [第八版](model-v8.json) · [第九版](model-v9.json)，六次 build.json、verify.json 和补丁逐字节一致 |
 | 生成代码 | [三个变更宏](migration.patch) · [编译参数、应用和镜像摘要](build.json) |
 | 从复位执行新 ELF | [ARM 启动检查](verify.json) |
 | 与板上读回、串口记录交叉检查 | [原始烧录记录](../hardware/builds.json) · [20 轮收发](../hardware/uart-b.json) |

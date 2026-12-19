@@ -33,14 +33,18 @@ def ask_ollama(facts: dict, model: str) -> tuple[dict, dict]:
         raise BoardError(f"Ollama model {model} not found. Pull the exact tag before running.")
     version = request("/api/version")["version"]
 
+    thinking = []
+
     def propose(prompt):
+        # A rejected first proposal gets the single, slower reasoning pass.
+        thinking.append(bool(thinking))
         response = request("/api/chat",{"model":model,"messages":[{"role":"user","content":prompt}],
-                           "format":proposal_schema(facts),"stream":False,"think":True,
+                           "format":proposal_schema(facts),"stream":False,"think":thinking[-1],
                            "options":{"temperature":0,"seed":42,"num_ctx":6144,"num_predict":4096}})
         if not response.get("done") or response.get("model") != model:
             raise BoardError("Local provider returned an incomplete or different model response")
         return json.loads(response["message"]["content"])
 
     return run_validated(facts,{"runtime":"Ollama","host":"Ollama "+version,"model_requested":model,
-                         "model_returned":model,"think":True,"seed":42,"temperature":0,"model_digest":item["digest"],
+                         "model_returned":model,"think":thinking,"seed":42,"temperature":0,"model_digest":item["digest"],
                          "family":item.get("details",{}).get("family"),"transport":"local /api/chat"},propose,actions=True)
