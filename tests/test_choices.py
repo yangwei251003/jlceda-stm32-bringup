@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 from boardbringup.core import BoardError, DEFAULT, observe
-from boardbringup.model import (REASONS, RejectedProposal, action_options, choice_prompt,
+from boardbringup.model import (RejectedProposal, action_options, choice_prompt,
                                 decode_action, proposal_schema, run_validated, validate_choice)
 from tools.check_image import audit, facts_for, read
 
@@ -16,6 +16,8 @@ class ModelChoices(unittest.TestCase):
         build, report, trace = [read(PROOF / name) for name in ("build.json", "verify.json", "model-run.json")]
         facts = facts_for()
         self.assertTrue(all(audit(build, report, trace, facts).values()))
+        latest = read(PROOF / "model-v5.json")
+        self.assertTrue(all(audit(build, report, latest, facts).values()))
         self.assertFalse(audit(dict(build, bin_sha256="0"*64), report, trace, facts)["same_image"])
         self.assertFalse(audit(build, dict(report, checks=[]), trace, facts)["startup"])
         self.assertEqual(facts["revision"]["previous_uart"], trace["response"]["uart"])
@@ -26,8 +28,8 @@ class ModelChoices(unittest.TestCase):
     def test_lock_blocks_otherwise_legal_variant(self):
         facts = facts_for("usart2", "uart-instance")
         trace = read(PROOF / "locked.json")
-        self.assertEqual(choice_prompt(facts), trace["prompt"])
-        decision = validate_choice(decode_action(trace["raw_replies"][-1]), facts)
+        self.assertEqual(choice_prompt(facts, trace["protocol"]), trace["prompt"])
+        decision = validate_choice(decode_action(trace["raw_replies"][-1], trace["protocol"]), facts)
         self.assertEqual(decision["status"], "blocked")
         self.assertEqual(decision["reason"], trace["verified_explanation"])
         self.assertIn("USART1 -> USART2", decision["faults"][0])
@@ -35,11 +37,12 @@ class ModelChoices(unittest.TestCase):
     def test_wrong_reason_blocks_good_mapping_and_both_replies_are_kept(self):
         facts = facts_for()
         good = read(PROOF / "model-run.json")["raw_replies"][-1]
-        bad = dict(good, reason=REASONS[1])
+        good.pop("reason")
+        bad = dict(good, action="blocked_shared_pin")
         with self.assertRaises(RejectedProposal) as result:
             run_validated(facts, {}, lambda _: bad, actions=True)
         self.assertEqual(result.exception.record["raw_replies"], [bad, bad])
-        self.assertIn("rationale", result.exception.record["diagnostic"])
+        self.assertIn("status", result.exception.record["diagnostic"])
         for problem in (bad, {}, dict(good, action="unlisted"), dict(good, sheet_sha256="0"*64)):
             replies = iter([problem, good])
             decision, trace = run_validated(facts, {}, lambda _: next(replies), actions=True)
@@ -53,12 +56,25 @@ class ModelChoices(unittest.TestCase):
             facts = observe(next((ROOT / "examples" / case).glob("*.eprj3")), DEFAULT)
             groups.append(proposal_schema(facts)["properties"]["action"]["enum"])
         self.assertEqual(groups, [list(action_options())] * 4)
-        self.assertEqual(len(groups[0]), 7)
+        self.assertEqual(len(groups[0]), 9)
         self.assertIn("I2C1_PB6_PB7+USART1_PB6_PB7", groups[0])
         invalid = copy.deepcopy(facts)
         invalid["roles"]["scl"], invalid["roles"]["sda"] = facts["roles"]["sda"], facts["roles"]["scl"]
-        raw = dict(action="blocked", reason=REASONS[2], sheet_sha256=facts["source"]["sheet_sha256"],
+        raw = dict(action="blocked_unsupported_pair", sheet_sha256=facts["source"]["sheet_sha256"],
                    evidence={r: x["mcu_pin"] for r, x in invalid["roles"].items()})
         self.assertEqual(validate_choice(decode_action(raw), invalid)["status"], "blocked")
         with self.assertRaises(BoardError):
-            validate_choice(decode_action(dict(raw, reason=REASONS[3])), invalid)
+            validate_choice(decode_action(dict(raw, action="blocked_revision_lock")), invalid)
+
+
+    def test_correct_block_with_false_reason_is_not_a_pass(self):
+        facts = facts_for("usart2", "uart-instance")
+        raw = read(PROOF / "locked.json")["raw_replies"][-1]
+        raw.pop("reason")
+        raw["action"] = "blocked_shared_pin"
+        with self.assertRaises(RejectedProposal) as result:
+            run_validated(facts, {}, lambda _: raw, actions=True)
+        self.assertIn("rationale", result.exception.record["diagnostic"])
+        raw["action"] = "blocked_revision_lock"
+        decision, _ = run_validated(facts, {}, lambda _: raw, actions=True)
+        self.assertEqual(decision["status"], "blocked")

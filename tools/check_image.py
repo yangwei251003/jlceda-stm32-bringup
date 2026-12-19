@@ -27,12 +27,16 @@ def audit(build, result, trace, facts):
     hardware = ROOT / "evidence/hardware"
     b = read(hardware / "builds.json")["firmware"]["B"]
     uart = read(hardware / "uart-b.json")
-    decision = validate_choice(decode_action(trace["raw_replies"][-1]), facts)
+    version = trace["protocol"]
+    if version not in ("action-v4", "action-v5"):
+        raise ValueError("unsupported trace protocol")
+    proposal = decode_action(trace["raw_replies"][-1], version)
+    decision = validate_choice(proposal, facts)
     return {
         "verified_choice": (decision["status"] == "ready" and trace["validation"] == "accepted"
-                            and trace["prompt"] == choice_prompt(facts)
+                            and trace["prompt"] == choice_prompt(facts, version)
                             and trace["verified_explanation"] == decision["reason"]
-                            and trace["response"] == decode_action(trace["raw_replies"][-1])),
+                            and trace["response"] == proposal),
         "same_project": result["input_sha256"] == b["sheet_sha256"] == facts["source"]["sheet_sha256"],
         "same_profile": build["ssd1306_address_7bit"] == int(uart["address"], 16) == 0x3c,
         "startup": (result["passed"] and result["elf_sha256"] == build["elf_sha256"]

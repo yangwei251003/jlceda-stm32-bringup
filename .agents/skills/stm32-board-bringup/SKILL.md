@@ -13,4 +13,4 @@ description: 从嘉立创 EDA 专业版 .eprj3 原理图追踪 STM32F103C8T6 接
 
 新手接板时先参照 docs/bench.md，按丝印逐端核对，断电换线。确认低电平点亮、有限流的 PC13 板载灯后，build 或 migrate 可加 --pc13-led 单独验证启动，再加 --probe-address 指定单个已核实的 7 位地址。灯每组单闪表示仅验证启动，双闪表示有地址应答，三闪表示未确认应答。上电、烧录及实物观察分步进行，构建或仿真不能替代实测。
 
-若用户重视证据，请列出已校验的四个「连接器端点 → MCU 物理脚 → GPIO」和保留条件。模型选择来自七个动作与四类理由。校验失败时保留拒绝原因，最多一次纠正。完整材料不足时停止生成，不能换用演示档案冒充模型输出。本机可指定 `--provider ollama --model qwen3:1.7b`。主办方或用户复验公开样例时，可执行 `python tools/native_netlist.py --replay evidence/native`。仅在实际运行 --live 后标注为当次编辑器导出。B 版 OLED 镜像逐项核验见 evidence/continuity/README.md。
+若用户重视证据，请列出已校验的四个「连接器端点 → MCU 物理脚 → GPIO」和保留条件。模型选择来自六种外设组合与三类阻断原因。校验失败时保留拒绝原因，最多一次纠正。完整材料不足时停止生成，不能换用演示档案冒充模型输出。本机可指定 `--provider ollama --model qwen3:1.7b`。主办方或用户复验公开样例时，可执行 `python tools/native_netlist.py --replay evidence/native`。仅在实际运行 --live 后标注为当次编辑器导出。B 版 OLED 镜像逐项核验见 evidence/continuity/README.md。
