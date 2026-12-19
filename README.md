@@ -6,7 +6,7 @@
 
 **AI Agent 赛道，第 7 方向「嵌入式开发 AI 助手」。** 初版支持 STM32F103C8T6、LQFP48、复位后的 8 MHz HSI、I²C1 和 USART1/2。在当前范例里，传感器和调试口分别接 J1 和 J2。工程副本可以改线，可以换位号，也可以换输入目录。读图、求解和生成均不依赖示例名。
 
-[播放 76 秒实操](https://yangwei251003.github.io/jlceda-stm32-bringup/) · [立项目标与评分](docs/acceptance.md) · [真实模型记录](evidence/model/) · [公开 CI](https://github.com/yangwei251003/jlceda-stm32-bringup/actions/workflows/reproduce.yml) · [实板验证安排](docs/bench.md) · [独立试用任务卡](docs/tryout.md)
+[查看实板与模型交互回放](https://yangwei251003.github.io/jlceda-stm32-bringup/bench.html) · [播放 76 秒实操](https://yangwei251003.github.io/jlceda-stm32-bringup/) · [立项目标与评分](docs/acceptance.md) · [真实模型记录](evidence/model/) · [公开 CI](https://github.com/yangwei251003/jlceda-stm32-bringup/actions/workflows/reproduce.yml) · [实板验证安排](docs/bench.md) · [独立试用任务卡](docs/tryout.md)
 
 [![从新版原理图生成板级改动后，ARM 初始化通过 23 项检查](docs/media/poster.jpg)](https://yangwei251003.github.io/jlceda-stm32-bringup/)
 
@@ -15,6 +15,13 @@
 **[实板对照结果](evidence/hardware/)**　把同一块板的 OLED 从 PB6/7 移到 PB8/9，旧固件成功发送 0 帧，累计失败增至 27 次。刷入 B 版后，计时恢复，在启动后 144 秒时已完成 898 帧，累计失败 0 次。两版应用源码相同。B 版还通过了[串口开机与 20 轮双向查询](evidence/hardware/#b-版串口复测)。
 
 **想直接看画面？** [OLED 实物演示](docs/bench.md#oled-实物演示)可生成带眨眼机器人、计时器和实际引脚名的固件。使用单独的 128×64 SSD1306 兼容屏，显式指定地址。临时通信故障后，固件会尝试释放总线并重绘。
+
+## 评委快速复核
+
+- **先看失配**。打开 [实板记录](https://yangwei251003.github.io/jlceda-stm32-bringup/bench.html)，在“只换线”和“更新固件”间切换。解压包可直接打开 `docs/bench.html`，拖动采样条或自选串口轮次。页面读取存档，不会连接实物。
+- **再查输入**。安装后执行 `python tools/native_netlist.py --replay evidence/native`，重读四份工程和嘉立创专业版独立导出的网表，逐项核对 34 个网络、138 个端点。支持[重新导出](evidence/native/)。
+- **核对固件**。模型在锁定 UART 引脚后重新编译的 OLED 固件与 B 版原板读回的 3,167 字节镜像摘要一致。[实测记录和复验命令](evidence/continuity/)
+- **自行出题**。无需硬件或编译器，有 Python 和 Node.js 即可按[试用任务卡](docs/tryout.md)运行 `python tools/tryout.py --out out/trial-01`。可改变目标工程或锁定条件，先记录预期再运行。
 
 ## 安装
 
@@ -72,7 +79,7 @@ boardbringup plan examples/rev-b/F103-rev-b.eprj3 --model gpt-6.2-astra
 python tools/check_models.py --model gpt-6.2-astra --out out/model-1
 ```
 
-第二条对同一版本的四份工程分别调用模型。OpenAI · gpt-6.2-astra 实测 4/4，同版同组的阿里 Qwen3-1.7B（Ollama 本地运行）实测 3/4。本地模型的冲突提案被拒绝，完整厂商计数为一家。两者的实际输入、提案、实现指纹和校验结果均已归档。模型收到从工程和 ST 原厂 XML 读出的端点、引脚能力和器件约束，选择可共存的映射或说明冲突。验证器逐项检查其物理脚号、页指纹及映射，验证过的选择才进入固件生成。首个提案不合格时，验证器把实际争用的物理脚和违反的输出约定交给模型纠正一次。修正仍失败则阻断，保留原始答复与诊断。默认离线入口可在无模型账号的 CI 上复核。归档结果只作证据，执行路径从不读取这些文件代替模型调用。[逐案运行记录](evidence/model/)
+第二条对四份工程分别调用实际模型。OpenAI gpt-6.2-astra 首答 4/4，最终 4/4。阿里 Qwen3-1.7B 在本机首答 2/4，最终 4/4。每份工程都提供同样的六种外设组合和三类阻断原因。模型按实际端点选择代号并列出四个脚号，程序根据 ST 器件表及工程连接独立复核。验证不通过时，工具反馈角色和接线差异，最多纠正一次。仍然失败就阻断生成。模型原文、程序生成的中文说明和拒绝依据分开记录。默认离线入口可在无模型账号的 CI 上复核。统计基于本次公开样例实测，重跑时模型可能给出不同回答。[逐案运行记录](evidence/model/)
 
 ### 保留用户指定的约束
 

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>改两根线之后 · STM32 实板记录</title>
+<link rel="stylesheet" href="bench.css">
+<script defer src="bench-data.js"></script><script defer src="bench.js"></script>
+</head>
+<body><main>
+<header><b>STM32 <i>/</i> 改板固件适配助手</b><a href="index.html">76 秒软件实操 ↗</a></header>
+<div class="hero">
+<div class="eyebrow">嘉立创 EDA　/　嵌入式开发 AI 助手　·　实测回放</div>
+<h1>只换两根线，屏幕还能刷新吗？</h1>
+<p>同一块 STM32F103，先移走 OLED 的时钟线和数据线，再换固件。点选任一阶段，查看实板采样。</p>
+</div>
+<noscript>请启用 JavaScript 查看采样，原始文件可在仓库 evidence 目录查看。</noscript>
+<section aria-label="OLED 换线对照">
+<div class="tabs stages" role="group" aria-label="选择实验阶段">
+<button data-key="AA"><span>01</span>原接线</button>
+<button data-key="AB"><span>02</span>只换线</button>
+<button data-key="BB"><span>03</span>更新固件</button>
+</div>
+<div class="instrument">
+<div class="panel">
+<div class="caption"><b id="pair"></b><span>OLED　0x3C</span></div>
+<div class="screen"><img id="image" alt=""><div id="nodata" hidden>未完成整帧发送<br><small>本阶段无可展示的发送缓存</small></div></div>
+<div id="pads"></div>
+</div>
+<div class="chart" aria-live="polite">
+<div class="caption"><b id="metric"></b><span id="time"></span></div>
+<svg id="plot" role="img" aria-label="按实际采样时间绘制的累计次数" viewBox="0 0 480 132"></svg>
+<div class="numbers"><div><small>累计完成帧数</small><strong id="frames"></strong></div><div><small>累计失败次数</small><strong id="fail"></strong></div></div>
+<label class="caption" for="sample"><span id="sampleInfo"></span><span>拖动查看采样</span></label>
+<input id="sample" type="range" min="0" value="0">
+</div></div>
+<p class="note" id="outcome" aria-live="polite"></p>
+<p class="meta">每次重启从零计数。图像取自一次独立的 RAM 发送缓存读回，拖动只改变采样值。是否亮屏由操作者现场目视确认。<a data-file="hardware/samples.csv">原始采样 ↗</a></p>
+</section>
+<section id="uart">
+<div class="eyebrow">01　/　串口收发</div>
+<h2>电脑收到主板的回复了吗？</h2>
+<p>每轮先发 <code>?</code> 查询主板，再发 <code>P3C</code> 探测 OLED 地址。ACK 表示设备应答，画面仍需单独核实。</p>
+<div class="box">
+<div class="caption"><b id="total"></b><span id="speed"></span></div>
+<div id="rounds" role="group" aria-label="选择串口轮次"></div>
+<div id="packets" aria-live="polite"></div>
+</div>
+<p class="meta">记录时间从串口采集开始计算。<a data-file="hardware/uart-b.json">查看原始字节 ↗</a></p>
+</section>
+<section>
+<div class="eyebrow">02　/　原理图与模型</div>
+<h2>同一份接线，两家模型怎么选？</h2>
+<p>嘉立创专业版导出的网表与独立读取器逐脚核对。模型各自提案，验证器检查物理脚、接口和理由。同一测试可对比六版模型交互方式。“通过”表示判断正确，争用例应当阻断。</p>
+<div class="row version"><label for="version">查看测试批次</label>
+<select id="version"><option value="v9">第九版 · 简短代号</option><option value="v8">第八版 · 复查 ST 引脚表</option><option value="v7">第七版 · 逐脚对照与复查</option><option value="v6">第六版 · 按原图顺序对照引脚</option><option value="v5">第五版 · 原因与动作一起选</option><option value="v4">第四版 · 分开填写理由</option></select></div>
+<div class="tabs cases" role="group" aria-label="选择测试工程">
+<button data-case="rev-a">A 版</button><button data-case="rev-b">B 版</button><button data-case="conflict">同脚争用</button><button data-case="usart2">换串口</button>
+</div>
+<div class="box" aria-live="polite"><div class="caption"><b id="net"></b><a id="source">原生网表 ↗</a></div><div id="models"></div></div>
+<p class="meta" id="method"></p>
+</section>
+<section>
+<div class="eyebrow">03　/　镜像核对</div>
+<h2>生成的固件，和板上跑的是同一份吗？</h2>
+<p>实板先用确定性配置完成测试。随后让模型保留串口，重新生成 B 版 OLED 固件。Arm GNU 14.3.1 编译结果、原板读回和串口记录所指镜像的 SHA-256 一致。</p>
+<div class="hash" id="hash"></div>
+<p class="meta"><a data-file="continuity/README.md">重建与核验命令 ↗</a>　<a data-file="hardware/builds.json">板上读回记录 ↗</a></p>
+</section>
+<footer><span>公开样例　/　实板记录与模型实测存档</span><a href="https://github.com/yangwei251003/jlceda-stm32-bringup">GitHub 源码 ↗</a></footer>
+</main></body></html>

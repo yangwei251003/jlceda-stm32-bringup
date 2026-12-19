@@ -14,7 +14,7 @@
 
 ## 当前实测范围
 
-OpenAI gpt-6.2-astra 通过同组 4/4，可填写一家完整验证厂商。同版对照的本地 Qwen3-1.7B 通过 3/4，冲突例被验证器拦截。完整运行档案供评审核对。[实板三段对照](../evidence/hardware/)已复现旧固件在改线后发送失败、B 版恢复显示的过程。B 版复位后，电脑收到了开机消息。连续 20 轮串口查询均收到主板就绪回复和 OLED 地址应答。本人在指导下完成换线和目视确认，独立第三方反馈待补。
+OpenAI gpt-6.2-astra 首答 4/4，最终 4/4。阿里 Qwen3-1.7B 在本机首答 2/4，最终 4/4。每例至多纠正一次。以[四份公开工程的同版运行](../evidence/model/)为据。嘉立创专业版 4.1.126 原生网表共 34 个网络和 138 个物理端点，逐项比对零差异。[带串口约束的真实模型迁移](../evidence/continuity/)重编得到的 B 版固件与先前实板读回镜像摘要一致。[实板三段对照](../evidence/hardware/)已复现旧固件在改线后发送失败、B 版恢复显示的过程。B 版复位后，电脑收到了开机消息。连续 20 轮串口查询均收到主板就绪回复和 OLED 地址应答。本人在指导下完成换线和目视确认，独立第三方反馈待补。
 
 ## 随表链接
 
@@ -22,6 +22,7 @@ OpenAI gpt-6.2-astra 通过同组 4/4，可填写一家完整验证厂商。同�
 |---|---|
 | 公开代码、安装、运行、预期结果、话题 | [GitHub 仓库](https://github.com/yangwei251003/jlceda-stm32-bringup) |
 | 权重、核心目标、现状与缺口 | [目标验收表](https://github.com/yangwei251003/jlceda-stm32-bringup/blob/main/docs/acceptance.md) |
+| 实板数据、串口逐轮收发和模型纠正 | [实测回放](https://yangwei251003.github.io/jlceda-stm32-bringup/bench.html) |
 | 公开演示视频 | [网页播放器](https://yangwei251003.github.io/jlceda-stm32-bringup/) |
 | 模型、输入输出和软件证据 | [原始记录](https://github.com/yangwei251003/jlceda-stm32-bringup/tree/main/evidence) |
 | 可审查的持续开发与测试 | [提交历史](https://github.com/yangwei251003/jlceda-stm32-bringup/commits/main/) · [CI 结果](https://github.com/yangwei251003/jlceda-stm32-bringup/actions/workflows/reproduce.yml) |
