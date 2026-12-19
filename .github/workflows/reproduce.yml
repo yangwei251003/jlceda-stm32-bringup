@@ -24,5 +24,7 @@ jobs:
       - name: Check packaged templates outside the source tree
         working-directory: /tmp
         run: boardbringup build "$GITHUB_WORKSPACE/examples/rev-a/F103-rev-a.eprj3" --out "$RUNNER_TEMP/board-a"
+      - name: Compare four projects with archived desktop netlists
+        run: python tools/native_netlist.py --replay evidence/native
       - name: Exercise all cases and wiring/firmware mutations
         run: python -m unittest discover -s tests -v

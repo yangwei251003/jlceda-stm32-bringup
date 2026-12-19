@@ -1,0 +1,54 @@
+{
+  "format": "Protel2",
+  "cases": {
+    "rev-a": {
+      "index": "F103-rev-a.eprj3",
+      "index_sha256": "545f458044f4fae7ab7b246bc143dac937f3264e4709e15a4781fb7fe7250afc",
+      "sheet": "Schematic1/P1",
+      "sheet_sha256": "bf7487a4ba0d61f99d650a4938e88bb44d0839d46e369f6cdd42fd0997fad3ae",
+      "export_sha256": "53253e25f6464b01ccc0a29fbf9e53e8d54c27dca84246a13fb874aea681b55b",
+      "nets": 9,
+      "endpoints": 35,
+      "differences": [],
+      "passed": true,
+      "editor": "4.1.126"
+    },
+    "rev-b": {
+      "index": "F103-rev-b.eprj3",
+      "index_sha256": "e1907246f93404c1d2370c8bfab468a9646937eaa5198670c9bdb75d03534533",
+      "sheet": "Schematic1/P1",
+      "sheet_sha256": "cec4b9221d5e45be431172e4c2990a47eeb4e1aedbaeb39d6474169a68af9d72",
+      "export_sha256": "279a378f0183e12cbfa847c4cd9471b4de24e1525c06de5e631275dba30aa697",
+      "nets": 9,
+      "endpoints": 35,
+      "differences": [],
+      "passed": true,
+      "editor": "4.1.126"
+    },
+    "usart2": {
+      "index": "F103-usart2.eprj3",
+      "index_sha256": "6c80885249626eecad2a901072b59eb53e49c08cd41fe740a35fde1a0b9275fa",
+      "sheet": "Schematic1/P1",
+      "sheet_sha256": "e34ff17c7d13261eacf84025e221fe2472a0570604e69d0740bd28a18b06f4dd",
+      "export_sha256": "44791761e421858e72997dabb783ac3488aa1c999681a975a2d980d8229eaa2b",
+      "nets": 9,
+      "endpoints": 35,
+      "differences": [],
+      "passed": true,
+      "editor": "4.1.126"
+    },
+    "conflict": {
+      "index": "F103-conflict.eprj3",
+      "index_sha256": "d983fa3f3b90181eedce9c004fc432845a5a35052b5798b44c082621490f3c60",
+      "sheet": "Schematic1/P1",
+      "sheet_sha256": "caf8c002335ebc04be54880da0279744e60c4d96cad9e19db620c07e08bd3c36",
+      "export_sha256": "1c60eb1518ce6cbffc7dbe19869e9bf283a9b4713a29829eee6b1387ae6c988e",
+      "nets": 7,
+      "endpoints": 33,
+      "differences": [],
+      "passed": true,
+      "editor": "4.1.126"
+    }
+  },
+  "bridge_version": "4.1.126.e878aa07"
+}
