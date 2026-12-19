@@ -1,5 +1,8 @@
 #include "board.h"
 #include "profile.h"
+#ifdef OLED_SSD1306
+#include "oled.h"
+#endif
 #ifdef BENCH_PC13
 #include "bench_led.h"
 #endif
@@ -16,10 +19,16 @@ void app_main(void) {
     led_begin();
 #endif
     uart_write("F103 READY 115200; ? or Pxx\r\n");
+#ifdef OLED_SSD1306
+    oled_begin();
+#endif
     unsigned digits = 0, address = 0;
     for (;;) {
 #ifdef BENCH_PC13
         led_tick();
+#endif
+#ifdef OLED_SSD1306
+        oled_tick();
 #endif
         int c = uart_read();
         if (c == -1) continue;

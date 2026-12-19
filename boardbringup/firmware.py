@@ -57,7 +57,8 @@ def json_file(path: Path, data: dict):
 
 
 def deliver(out: Path, facts: dict, decision: dict, previous=None, trace=None,
-            *, pc13_led: bool = False, probe_address: int | None = None) -> dict:
+            *, pc13_led: bool = False, probe_address: int | None = None,
+            oled_address: int | None = None) -> dict:
     from .verify import verify
     if decision["status"] != "ready":
         raise BoardError("Blocked: " + " | ".join(decision["faults"]))
@@ -66,6 +67,9 @@ def deliver(out: Path, facts: dict, decision: dict, previous=None, trace=None,
     if probe_address is not None and (not pc13_led or type(probe_address) is not int
                                       or not 0x08 <= probe_address <= 0x77):
         raise BoardError("Startup probe requires the PC13 profile and a valid 7-bit address")
+    if oled_address is not None and (type(oled_address) is not int or oled_address not in (0x3c, 0x3d)
+                                     or pc13_led or probe_address is not None):
+        raise BoardError("SSD1306 needs 0x3c or 0x3d and cannot be combined with the PC13 profile")
     dest = out.resolve()
     if dest.exists():
         raise BoardError(f"Output exists: {dest.name}. Choose a new directory.")
@@ -77,6 +81,8 @@ def deliver(out: Path, facts: dict, decision: dict, previous=None, trace=None,
             stage = Path(scratch) / "firmware"
             shutil.copytree(HERE / "_firmware", stage)
             profile = "#pragma once\n"
+            if oled_address is not None:
+                profile += f"#define OLED_SSD1306 0x{oled_address:02x}u\n"
             if pc13_led:
                 profile += "#define BENCH_PC13 1\n"
                 if probe_address is not None:
@@ -98,6 +104,8 @@ def deliver(out: Path, facts: dict, decision: dict, previous=None, trace=None,
             build = build_tree(stage)
             build["pc13_led"] = pc13_led
             build["startup_probe_7bit"] = probe_address
+            if oled_address is not None:
+                build["ssd1306_address_7bit"] = oled_address
             json_file(stage / "build.json", build)
             result = verify(facts, stage / "firmware.elf")
             if not result["passed"]:

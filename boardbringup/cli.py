@@ -43,6 +43,8 @@ def main():
                              help="opt in to a confirmed active-low, current-limited PC13 board LED")
             sub.add_argument("--probe-address", type=lambda value: int(value, 0),
                              help="with --pc13-led, probe one known 7-bit I2C address once at startup")
+            sub.add_argument("--oled-ssd1306", type=lambda value: int(value, 0), metavar="ADDRESS",
+                             help="drive a 128x64 SSD1306 at 0x3c or 0x3d instead of the LED probe")
     args = parser.parse_args()
     if getattr(args, "probe_address", None) is not None:
         if not args.pc13_led or not 0x08 <= args.probe_address <= 0x77:
@@ -72,7 +74,8 @@ def main():
             output({"facts": facts, "decision": decision, "model_run": trace})
             return 0 if decision["status"] == "ready" else 1
         result = deliver(args.out, facts, decision, previous, trace,
-                         pc13_led=args.pc13_led, probe_address=args.probe_address)
+                         pc13_led=args.pc13_led, probe_address=args.probe_address,
+                         oled_address=args.oled_ssd1306)
         output({k: result[k] for k in ("output","decision","build")} | {"verified": result["verify"]["passed"]})
         return 0
     except (BoardError, OSError, ValueError, subprocess.SubprocessError) as exc:

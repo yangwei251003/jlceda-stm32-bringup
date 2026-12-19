@@ -36,6 +36,24 @@ boardbringup migrate examples/rev-a/F103-rev-a.eprj3 examples/rev-b/F103-rev-b.e
 
 软件回归在 Unicorn 中执行编译后的二进制，注入时钟节拍、DMA 和 I²C 状态，核对地址、串口消息和每次灯脚切换。实物试用按实际操作人、是否有指导和现场读数单独记录。[软件试验](../tests/test_led_profile.py)
 
+## OLED 实物演示
+
+适用范围为 128×64 SSD1306 兼容屏，单主机、独占 I²C1、有适当上拉。先确认供电、型号和地址。地址应答只能确认总线上有设备。此选项会向指定地址写入显示命令和数据，不能用它试探未知设备。默认模式及上文的 PC13 探测程序都不写入屏幕。显示模式独占 SysTick，和 PC13 模式互斥。
+
+```sh
+boardbringup build examples/rev-a/F103-rev-a.eprj3 --oled-ssd1306 0x3c --out out/oled-a
+boardbringup migrate examples/rev-a/F103-rev-a.eprj3 examples/rev-b/F103-rev-b.eprj3 --oled-ssd1306 0x3c --out out/oled-b
+```
+
+1. 按上表接 A。使用 STM32CubeProgrammer 备份原程序，选择 A 目录里的固件，BIN 起始地址为 `0x08000000`。写入后校验、复位，再观察屏幕。以上两条生成命令本身不接触下载器。
+2. 左侧的小机器人会眨眼，右侧计时每秒变化，底部应显示 `PB6 PB7 3C`。引脚来自工程生成的 `board_config.h`。地址来自用户的 7 位参数。计时基于内部时钟，仅用于观察主循环。
+3. 断电后改为 B 接线，保留 A 固件记录失配，再刷 B。底部应变为 `PB8 PB9 3C`。A、B 共用应用代码。此处只描述验收方法，B 的实物结果需单独记录。
+4. 长测时用 `arm-none-eabi-nm -n firmware.elf` 找到本次构建的 `oled_status`。在 SWD 的 Hot Plug 模式读 5 个连续 32 位字，分别为成功帧数、累计失败次数、运行毫秒、最近失败时的 SR1、当前传输阶段。错误后帧数恢复增长说明通信已恢复。显示是否正常需另看实物，SWD 读取的 `sent` 是主板发送缓存。不要把读取外设 SR1/SR2 当作无副作用的监控。
+
+应用启动后把 I²C1 从板级初始 100 kHz 调到 50 kHz，正常只更新变化的列。出错后临时将本工程选中的时钟和数据脚切为开漏，尝试用最多 9 个时钟释放数据线，发出停止条件，恢复引脚复用并重置外设。约半秒后重新初始化并整屏重绘。持续接触不良或供电中断仍需断电排查。这个模式会占用串口轮询时间，串口吞吐请用普通固件验证。
+
+[SSD1306 数据手册，页寻址和电荷泵](https://cdn-shop.adafruit.com/datasheets/SSD1306.pdf) · [NXP I²C 规范，3.1.16 Bus clear](https://www.nxp.com/docs/en/user-guide/UM10204.pdf) · [ST ES096，2.8.4–2.8.5](https://www.st.com/resource/en/errata_sheet/es096-stm32f101x8b-stm32f102x8b-and-stm32f103x8b-mediumdensity-device-limitations-stmicroelectronics.pdf) · [编译后二进制的中途故障注入测试](../tests/test_oled.py)
+
 ## 实板验收
 
 1. 根据照片确认完整器件、板卡电压、接口可达性和下载器类型。若非 C8T6/LQFP48，先为实际器件补充 ST 依据、启动与链接配置和回归，再决定是否烧录。
