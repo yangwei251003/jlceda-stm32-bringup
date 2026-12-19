@@ -47,7 +47,7 @@ boardbringup migrate examples/rev-a/F103-rev-a.eprj3 examples/rev-b/F103-rev-b.e
 
 1. 按上表接 A。使用 STM32CubeProgrammer 备份原程序，选择 A 目录里的固件，BIN 起始地址为 `0x08000000`。写入后校验、复位，再观察屏幕。以上两条生成命令本身不接触下载器。
 2. 左侧的小机器人会眨眼，右侧计时每秒变化，底部应显示 `PB6 PB7 3C`。引脚来自工程生成的 `board_config.h`。地址来自用户的 7 位参数。计时基于内部时钟，仅用于观察主循环。
-3. 断电后改为 B 接线，保留 A 固件记录失配，再刷 B。底部应变为 `PB8 PB9 3C`。A、B 共用应用代码。此处只描述验收方法，B 的实物结果需单独记录。
+3. 断电后改为 B 接线，保留 A 固件记录失配，再刷 B。底部应变为 `PB8 PB9 3C`。A、B 共用应用代码。[查看三阶段实测数据、固件读回指纹和发送缓存](../evidence/hardware/)。
 4. 长测时用 `arm-none-eabi-nm -n firmware.elf` 找到本次构建的 `oled_status`。在 SWD 的 Hot Plug 模式读 5 个连续 32 位字，分别为成功帧数、累计失败次数、运行毫秒、最近失败时的 SR1、当前传输阶段。错误后帧数恢复增长说明通信已恢复。显示是否正常需另看实物，SWD 读取的 `sent` 是主板发送缓存。不要把读取外设 SR1/SR2 当作无副作用的监控。
 
 应用启动后把 I²C1 从板级初始 100 kHz 调到 50 kHz，正常只更新变化的列。出错后临时将本工程选中的时钟和数据脚切为开漏，尝试用最多 9 个时钟释放数据线，发出停止条件，恢复引脚复用并重置外设。约半秒后重新初始化并整屏重绘。持续接触不良或供电中断仍需断电排查。这个模式会占用串口轮询时间，串口吞吐请用普通固件验证。
@@ -69,7 +69,7 @@ boardbringup migrate examples/rev-a/F103-rev-a.eprj3 examples/rev-b/F103-rev-b.e
 .\.venv\Scripts\python tools/bench_serial.py --port COM7 --image out/B/firmware.bin --address 0x3c --expect ACK --out out/bench/connected.json
 ```
 
-采集器的开发回归使用 Linux 伪终端测试收发记录与错误判定。当前发布的演示仅包含软件执行。以上输出是现场预期，待取得实板数据后补充实测列。公开图片和日志只使用与演示有关、获准公开的内容。
+采集器的开发回归使用 Linux 伪终端测试收发记录与错误判定。现有视频仅含软件执行。OLED 实测记录来自 SWD，独立 UART 收发仍待实测。公开图片和日志只使用与演示有关、获准公开的内容。
 
 ## 本人办理与评审材料
 

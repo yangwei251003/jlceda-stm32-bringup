@@ -1,0 +1,44 @@
+{
+  "source_commit": "f93b7f71f27b1c01dd82ea76af84b2ef01bc5380",
+  "date": "2026-12-19",
+  "link": "SWD",
+  "i2c_address_7bit": "0x3c",
+  "firmware": {
+    "A": {
+      "project": "F103-rev-a.eprj3",
+      "sheet_sha256": "bf7487a4ba0d61f99d650a4938e88bb44d0839d46e369f6cdd42fd0997fad3ae",
+      "compiler": "arm-none-eabi-gcc",
+      "compiler_version": "14.3.1",
+      "app_c_sha256": "35e9a02570d57693df5a54ddd56b4087cc95e87deca5c5710cec7f473a31e3b3",
+      "oled_h_sha256": "324eef1852babab29f1c2d7db1e123e6604e4324faad3645f17217bf41a08715",
+      "bin_size": 3159,
+      "bin_sha256": "eeb0c76b66e2d041fbcfd325aad7cc880e41ded1ee2837672cb54aa7e4fe5d6f",
+      "readback_image_sha256": "eeb0c76b66e2d041fbcfd325aad7cc880e41ded1ee2837672cb54aa7e4fe5d6f",
+      "startup_checks": 23,
+      "display_buffer": {
+        "ms": 207373,
+        "frames": 1290,
+        "source": "SWD sent[8][128]",
+        "sha256": "3f70b550d461e390342843b4ec04a4aaed704afb3ff37e64f5b5d0b9c268912d"
+      }
+    },
+    "B": {
+      "project": "F103-rev-b.eprj3",
+      "sheet_sha256": "cec4b9221d5e45be431172e4c2990a47eeb4e1aedbaeb39d6474169a68af9d72",
+      "compiler": "arm-none-eabi-gcc",
+      "compiler_version": "14.3.1",
+      "app_c_sha256": "35e9a02570d57693df5a54ddd56b4087cc95e87deca5c5710cec7f473a31e3b3",
+      "oled_h_sha256": "324eef1852babab29f1c2d7db1e123e6604e4324faad3645f17217bf41a08715",
+      "bin_size": 3167,
+      "bin_sha256": "65548e9486a3efce33ed4b8bce87239712b51ea05246f41a23d4f743063fd82f",
+      "readback_image_sha256": "65548e9486a3efce33ed4b8bce87239712b51ea05246f41a23d4f743063fd82f",
+      "startup_checks": 23,
+      "display_buffer": {
+        "ms": 20614,
+        "frames": 126,
+        "source": "SWD sent[8][128]",
+        "sha256": "903624056b4c56ccdb58eff33de375c90640522a3ae7aa9bd2e43db53f74380b"
+      }
+    }
+  }
+}
