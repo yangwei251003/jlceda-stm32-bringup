@@ -1,0 +1,501 @@
+{
+  "baud": 115200,
+  "selected_bin_sha256": "65548e9486a3efce33ed4b8bce87239712b51ea05246f41a23d4f743063fd82f",
+  "address": "0x3c",
+  "expect": "ACK",
+  "requested_rounds": 20,
+  "completed_rounds": 20,
+  "wait_boot": true,
+  "events": [
+    {
+      "t_seconds": 0.1421,
+      "direction": "rx",
+      "bytes_hex": "46313033205245414459203131353230303b203f206f72205078780d0a",
+      "text": "F103 READY 115200; ? or Pxx\r\n"
+    },
+    {
+      "t_seconds": 0.9423,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 0.973,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 0.9731,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 0.9741,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 1.2248,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 1.2259,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 1.226,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 1.227,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 1.4774,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 1.4929,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 1.4931,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 1.494,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 1.7443,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 1.8136,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 1.8137,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 1.8147,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 2.0655,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 2.1355,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 2.1356,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 2.1366,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 2.387,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 2.4563,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 2.4564,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 2.4574,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 2.7084,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 2.7756,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 2.7757,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 2.7766,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 3.0275,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 3.0963,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 3.0964,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 3.0974,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 3.3481,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 3.4184,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 3.4185,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 3.4194,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 3.6698,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 3.7389,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 3.739,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 3.74,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 3.9908,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 4.0582,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 4.0583,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 4.0592,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 4.3094,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 4.4072,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 4.4074,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 4.4083,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 4.6591,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 4.7012,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 4.7014,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 4.7023,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 4.953,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 5.022,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 5.0222,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 5.0231,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 5.2737,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 5.3692,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 5.3694,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 5.3703,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 5.6208,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 5.6618,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 5.6619,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 5.6628,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 5.9131,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 5.984,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 5.9841,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 5.9851,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 6.2355,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 6.3309,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 6.331,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 6.332,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 6.5824,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 6.6241,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 6.6242,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 6.6251,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    },
+    {
+      "t_seconds": 6.8754,
+      "direction": "tx",
+      "bytes_hex": "3f",
+      "text": "?"
+    },
+    {
+      "t_seconds": 6.9446,
+      "direction": "rx",
+      "bytes_hex": "463130332052454144590d0a",
+      "text": "F103 READY\r\n"
+    },
+    {
+      "t_seconds": 6.9447,
+      "direction": "tx",
+      "bytes_hex": "503343",
+      "text": "P3C"
+    },
+    {
+      "t_seconds": 6.9456,
+      "direction": "rx",
+      "bytes_hex": "41434b0d0a",
+      "text": "ACK\r\n"
+    }
+  ],
+  "passed": true,
+  "boot": "F103 READY 115200; ? or Pxx",
+  "uart": "F103 READY",
+  "i2c": "ACK"
+}

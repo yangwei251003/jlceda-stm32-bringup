@@ -59,17 +59,26 @@ boardbringup migrate examples/rev-a/F103-rev-a.eprj3 examples/rev-b/F103-rev-b.e
 1. 根据照片确认完整器件、板卡电压、接口可达性和下载器类型。若非 C8T6/LQFP48，先为实际器件补充 ST 依据、启动与链接配置和回归，再决定是否烧录。
 2. 提供该板准确的接线表，用户断电接下载器和模块。使用 3.3 V 逻辑、共地并确认单一电源方案。串口适配器的 RX 接 MCU_TX，TX 接 MCU_RX。I²C 使用适合该板的上拉和已知 7 位地址。下载器是否带虚拟串口以实际型号为准。
 3. 用户确认指定目标可以覆盖固件后，Codex 可用识别出的调试工具执行烧录和读回，记录探针、芯片身份、ELF 散列与复位后的串口输出。接线、换线、上电和必要的物理操作由用户完成。
-4. UART 按 115200 8N1 使用。复位应输出 `F103 READY`，输入问号应收到回显。在已确认的从机上发送 `Pxx` 探测指定十六进制地址，记录 ACK 和断开该从机后的 NACK 或相应总线错误。若只有板和下载器，可先验 SWD/启动；串口或 I²C 只在配件支持时记录。
+4. UART 按 115200 8N1 使用。复位会主动输出启动消息，输入问号应收到 `F103 READY`。在已确认的从机上发送 `Pxx` 探测指定十六进制地址，记录 ACK 和断开该从机后的 NACK 或相应总线错误。若只有板和下载器，可先验 SWD/启动；串口或 I²C 只在配件支持时记录。
 5. 对应复测 A 固件 + A 接线、A 固件 + B 接线、B 固件 + B 接线。保存每次输入、固件散列、接线和原始串口日志。有逻辑分析仪时可再记录引脚、地址、时钟和 ACK 位。换线前先断电。
 
-确认并烧录之后，可用采集脚本保存原始串口字节、时间戳、7 位地址与所选 BIN 指纹。Windows 示例中的端口、地址、文件及应答应替换为实际台架值。BIN 指纹表示用户选用的镜像；烧录后的读回由下载器另行记录。
+## 串口启动和连续查询
+
+B 版使用 USART1。先断电，接好支持 3.3 V 逻辑的 USB 转串口模块。模块 RXD 接主板 A9，TXD 接 A10，GND 接 G。保持屏幕接在 B8、B9，转串口模块的电源脚不接主板。保持原有单路主板供电。主板启动后接入 USB 串口，关闭占用该端口的软件。
+
+在 Windows PowerShell 中执行以下示例。请用系统枚举出的实际端口和刚刚读回核对过的镜像，输出文件名需未被使用。
 
 ```powershell
-.\.venv\Scripts\python -m pip install -e ".[bench]"
-.\.venv\Scripts\python tools/bench_serial.py --port COM7 --image out/B/firmware.bin --address 0x3c --expect ACK --out out/bench/connected.json
+.\.venv\Scripts\python -m pip install -e ".[verify,bench]"
+.\.venv\Scripts\python -m serial.tools.list_ports -v
+.\.venv\Scripts\python tools/bench_serial.py --port COM7 --image out/oled-b/firmware.bin --address 0x3c --expect ACK --wait-boot --rounds 20 --out out/bench/uart-b.json
 ```
 
-采集器的开发回归使用 Linux 伪终端测试收发记录与错误判定。现有视频仅含软件执行。OLED 实测记录来自 SWD，独立 UART 收发仍待实测。公开图片和日志只使用与演示有关、获准公开的内容。
+看到 `Listening` 后，在 15 秒内按一次主板复位键或用下载器执行一次软复位。脚本只监听和查询，不会复位或刷写。期望收到启动消息、20 轮 `F103 READY` 与 `ACK`，最后输出 `completed_rounds=20` 和 `passed=true`。若只想立即查一次，省略 `--wait-boot --rounds 20`。
+
+缺少启动消息、超时、收到错误的应答或总线故障时，本次不通过并停止后续轮次。采集器保存本机收到的字节和所选 BIN 指纹，另行核对实际 Flash。分享前检查日志中有无无关输出。参见[本次实测](../evidence/hardware/#b-版串口复测)。
+
+采集器的开发回归包含协议测试和 Linux 伪终端测试。现有视频仅含软件执行。实板演示记录见仓库，公开图片和日志只使用与演示有关、获准公开的内容。
 
 ## 本人办理与评审材料
 
